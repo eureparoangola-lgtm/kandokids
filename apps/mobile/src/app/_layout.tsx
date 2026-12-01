@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, router, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -8,11 +8,25 @@ import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync();
 
+// Ecrãs acessíveis sem sessão.
+const PUBLIC = new Set(["login", "registo"]);
+
 function Navigator() {
-  const { loading } = useAuth();
+  const { loading, session } = useAuth();
+  const segments = useSegments();
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
+
+  // Sem sessão (ex.: depois de "Terminar sessão"): volta ao login e limpa o histórico de ecrãs.
+  useEffect(() => {
+    if (loading || session) return;
+    const first = segments[0] as string | undefined;
+    if (first && !PUBLIC.has(first)) {
+      if (router.canDismiss()) router.dismissAll();
+      router.replace("/login");
+    }
+  }, [loading, session, segments]);
 
   return (
     <Stack
@@ -27,7 +41,7 @@ function Navigator() {
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="registo" options={{ title: "Criar conta" }} />
       <Stack.Screen name="codigo" options={{ title: "Código de convite" }} />
-      <Stack.Screen name="encarregado/index" options={{ title: "Kandokids" }} />
+      <Stack.Screen name="encarregado/index" options={{ title: "Kando Kids" }} />
       <Stack.Screen name="encarregado/aluno/[id]" options={{ title: "" }} />
       <Stack.Screen name="encarregado/pin/[id]" options={{ title: "PIN de entrega" }} />
       <Stack.Screen name="encarregado/extras" options={{ title: "Extras" }} />

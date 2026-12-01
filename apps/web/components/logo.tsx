@@ -1,12 +1,24 @@
-export function Logo({ className = "" }: { className?: string }) {
+/* eslint-disable @next/next/no-img-element */
+
+/**
+ * Logótipo Kando Kids.
+ * tone="light" → para fundos escuros (ícone num quadrado branco + texto branco/dourado);
+ * tone="dark"  → para fundos claros.
+ */
+export function Logo({ tone = "light", size = "md", className = "" }: { tone?: "light" | "dark"; size?: "md" | "lg"; className?: string }) {
+  const icon = size === "lg" ? "size-14" : "size-9";
+  const word = size === "lg" ? "h-8" : "h-[1.15rem]";
   return (
-    <span className={`inline-flex items-center gap-2 font-bold tracking-tight ${className}`}>
-      <span className="grid size-8 place-items-center rounded-lg bg-brand-500 text-ink-900" aria-hidden>
-        <svg viewBox="0 0 24 24" className="size-5" fill="currentColor">
-          <path d="M4 16V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9a2 2 0 0 1-1 1.73V19a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-1.27A2 2 0 0 1 4 16Zm2-8v4h12V8H6Zm1.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />
-        </svg>
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <span className={`grid ${icon} shrink-0 place-items-center rounded-xl ${tone === "light" ? "bg-white p-1" : ""}`}>
+        <img src="/brand/logo-icon.png" alt="" className="h-full w-full object-contain" />
       </span>
-      Kandokids
+      <img src={tone === "light" ? "/brand/wordmark-light.png" : "/brand/wordmark.png"} alt="Kando Kids" className={`${word} w-auto`} />
     </span>
   );
+}
+
+/** Logótipo completo (ícone grande + texto), para fundos claros. */
+export function LogoFull({ className = "" }: { className?: string }) {
+  return <img src="/brand/logo-full.png" alt="Kando Kids" className={className} />;
 }

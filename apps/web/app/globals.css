@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #fff8e1;
-  --color-brand-100: #ffecb3;
-  --color-brand-400: #ffc928;
-  --color-brand-500: #f5b800;  /* amarelo autocarro escolar */
-  --color-brand-600: #d99f00;
-  --color-ink-900: #0f2140;    /* azul-noite */
-  --color-ink-800: #17305a;
-  --color-ink-700: #24447a;
+  /* Cores do logótipo Kando Kids */
+  --color-brand-50: #fbf5ea;
+  --color-brand-100: #f3e4c5;
+  --color-brand-400: #dcb36a;
+  --color-brand-500: #cd9c44;  /* dourado */
+  --color-brand-600: #b0832f;
+  --color-ink-900: #1a3157;    /* azul */
+  --color-ink-800: #223d6b;
+  --color-ink-700: #2d4f86;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 

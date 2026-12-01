@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "./auth";
 import { errorMessage, supabase } from "./supabase";
 
 /**
@@ -7,7 +8,10 @@ import { errorMessage, supabase } from "./supabase";
  * O polling garante atualização mesmo quando o tempo real não está disponível (rede fraca).
  */
 export function useRpc<T>(fn: string, args?: Record<string, unknown>, opts: { pollSeconds?: number; enabled?: boolean } = {}) {
-  const { pollSeconds, enabled = true } = opts;
+  const { session } = useAuth();
+  // Sem sessão (ex.: logo após terminar sessão) não se fazem pedidos.
+  const enabled = (opts.enabled ?? true) && !!session;
+  const { pollSeconds } = opts;
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +50,9 @@ export function useRpc<T>(fn: string, args?: Record<string, unknown>, opts: { po
 }
 
 /** Recarrega quando há alterações numa tabela (Supabase Realtime). */
-export function useRealtime(table: string, filter: string | undefined, onChange: () => void, enabled = true) {
+export function useRealtime(table: string, filter: string | undefined, onChange: () => void, enabledProp = true) {
+  const { session } = useAuth();
+  const enabled = enabledProp && !!session;
   const cb = useRef(onChange);
   cb.current = onChange;
   useEffect(() => {

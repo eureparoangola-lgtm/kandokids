@@ -154,3 +154,16 @@ test("confirmation link lands on login with a success message", async ({ page })
   await page.goto("/login?confirmado=1");
   await expect(page.getByText("Email confirmado!")).toBeVisible();
 });
+
+test("parent logs out cleanly and lands on the login screen", async ({ browser }) => {
+  const parent = await openAs(browser, "joana@exemplo.ao");
+  await expect(parent.getByTestId("child-Ana")).toBeVisible();
+  await parent.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(parent).toHaveURL(/\/login$/);
+  await expect(parent.getByRole("button", { name: "Entrar" })).toBeVisible();
+  await expect(parent.getByText(/permission denied/i)).toHaveCount(0);
+  await parent.waitForTimeout(2500); // no background request errors after logging out
+  await expect(parent.getByText(/permission denied/i)).toHaveCount(0);
+  await parent.goBack(); // the back button must not show the parent's data again
+  await expect(parent.getByTestId("child-Ana")).toHaveCount(0);
+});

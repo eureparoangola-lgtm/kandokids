@@ -70,11 +70,22 @@ test("company admins cannot open the Kandokids platform", async ({ page }) => {
   await expect(page).toHaveURL(/\/painel$/);
 });
 
-test("dashboard fits a phone screen", async ({ page }) => {
+test("on a phone: menu button opens all sections and logout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginAsAdmin(page);
-  await page.goto("/painel/funcionalidades");
-  await expect(page.getByRole("heading", { name: "Funcionalidades" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  for (const label of ["Início", "Alunos", "Viaturas", "Rotas", "Equipa", "Funcionalidades", "Plano"]) {
+    await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await menu.getByRole("link", { name: "Funcionalidades" }).click();
+  await expect(page.getByRole("heading", { name: "Funcionalidades" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0); // closes after navigating
+
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\/login/);
 });

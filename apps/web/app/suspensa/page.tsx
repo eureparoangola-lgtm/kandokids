@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { LogoFull } from "@/components/logo";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
@@ -16,7 +16,7 @@ export default async function SuspendedPage() {
   return (
     <main className="grid min-h-dvh place-items-center bg-slate-50 px-4">
       <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-8 text-center">
-        <Logo className="justify-center text-xl text-ink-900" />
+        <LogoFull className="mx-auto w-32" />
         <h1 className="text-xl font-bold text-ink-900">A conta de {company.name} está suspensa</h1>
         {company.suspended_reason && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Motivo: {company.suspended_reason}</p>}
         <p className="text-sm text-slate-600">

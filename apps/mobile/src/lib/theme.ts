@@ -1,8 +1,8 @@
 export const colors = {
-  brand: "#F5B800",       // amarelo autocarro escolar
-  brandSoft: "#FFF8E1",
-  ink: "#0F2140",         // azul-noite
-  inkSoft: "#24447A",
+  brand: "#CD9C44",       // dourado do logótipo Kando Kids
+  brandSoft: "#FBF5EA",
+  ink: "#1A3157",         // azul do logótipo
+  inkSoft: "#2D4F86",
   bg: "#F4F6FA",
   card: "#FFFFFF",
   border: "#E2E8F0",
