@@ -2,7 +2,7 @@ import { BOARDING_STATUS_LABELS, DIRECTION_LABELS } from "@kandokids/shared";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Switch, Text, View } from "react-native";
-import { Badge, Banner, Button, Card, Loading, Muted, Screen, SectionLabel } from "@/components/ui";
+import { Badge, Banner, Button, Card, Icon, Loading, Muted, Screen, SectionLabel } from "@/components/ui";
 import { VehicleMap } from "@/components/vehicle-map";
 import { useAuth } from "@/lib/auth";
 import { blockedMessage, currentTrip, statusSentence } from "@/lib/child";
@@ -104,22 +104,25 @@ export default function ChildDetail() {
 
       <SectionLabel>Contactar</SectionLabel>
       {child.features.vehicle_chat && child.chat_vehicle && (
-        <Button title={`Enviar mensagem à viatura (${child.chat_vehicle.nickname ?? child.chat_vehicle.plate})`} icon="💬"
+        <Button title={`Enviar mensagem à viatura (${child.chat_vehicle.nickname ?? child.chat_vehicle.plate})`} icon="chatbubble-ellipses-outline"
           onPress={openChat} loading={busy === "chat"} />
       )}
       {trip?.assistant?.phone && (
-        <Button title={`Ligar a ${trip.assistant.full_name.split(" ")[0]} (assistente)`} icon="📞" variant="secondary"
+        <Button title={`Ligar a ${trip.assistant.full_name.split(" ")[0]} (assistente)`} icon="call-outline" variant="secondary"
           onPress={() => Linking.openURL(`tel:${trip.assistant!.phone}`)} />
       )}
       {child.company_phone && (
-        <Button title={`Ligar para ${child.company_name}`} icon="🏢" variant="secondary" onPress={() => Linking.openURL(`tel:${child.company_phone}`)} />
+        <Button title={`Ligar para ${child.company_name}`} icon="business-outline" variant="secondary" onPress={() => Linking.openURL(`tel:${child.company_phone}`)} />
       )}
 
       {child.features.pickup_pin && (
         <>
           <SectionLabel>Segurança</SectionLabel>
           <Card onPress={() => router.push({ pathname: "/encarregado/pin/[id]", params: { id: child.student_id, name: child.first_name } })}>
-            <Text style={{ fontSize: 16, fontWeight: "700", color: colors.ink }}>🔐 PIN de entrega</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <Icon name="lock-closed-outline" />
+              <Text style={{ fontSize: 16, fontWeight: "700", color: colors.ink }}>PIN de entrega</Text>
+            </View>
             <Muted>
               {child.has_pin
                 ? `Definido. ${child.first_name} só é entregue em casa a quem disser o PIN. Toque para alterar.`
@@ -152,7 +155,7 @@ function TripTimeline({ trip, firstName }: { trip: ChildTrip; firstName: string 
     { done: !!trip.picked_up_at, label: toSchool ? `${firstName} foi recolhido(a)` : `${firstName} entrou na viatura`, time: hhmm(trip.picked_up_at) },
     {
       done: !!trip.delivered_at,
-      label: toSchool ? "Chegou à escola" : `Entregue em casa${trip.handed_to_name ? ` a ${trip.handed_to_name}` : ""}${trip.handover_method === "pin" ? " (PIN ✓)" : ""}`,
+      label: toSchool ? "Chegou à escola" : `Entregue em casa${trip.handed_to_name ? ` a ${trip.handed_to_name}` : ""}${trip.handover_method === "pin" ? " (PIN confirmado)" : ""}`,
       time: hhmm(trip.delivered_at),
     },
   ];
@@ -160,7 +163,10 @@ function TripTimeline({ trip, firstName }: { trip: ChildTrip; firstName: string 
   return (
     <Card>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontSize: 16, fontWeight: "700", color: colors.ink }}>{toSchool ? "🌅 " : "🏠 "}{DIRECTION_LABELS[trip.direction]}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <Icon name={toSchool ? "school-outline" : "home-outline"} />
+          <Text style={{ fontSize: 16, fontWeight: "700", color: colors.ink }}>{DIRECTION_LABELS[trip.direction]}</Text>
+        </View>
         <Muted>{trip.vehicle.plate}</Muted>
       </View>
       {ended ? (

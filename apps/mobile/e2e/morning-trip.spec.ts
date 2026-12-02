@@ -52,7 +52,7 @@ test("morning trip: assistant and parent", async ({ browser }) => {
   await expect(crew.getByRole("alert")).toContainText("Deve ir na viatura Carrinha Branca");
   await code.fill("demo-ana");
   await crew.getByRole("button", { name: "Registar código" }).click();
-  await expect(crew.getByText("Ana Neto a bordo ✓")).toBeVisible();
+  await expect(crew.getByText("Ana Neto a bordo", { exact: true })).toBeVisible();
   await crew.getByRole("button", { name: "Voltar à lista" }).click();
 
   await parent.reload();

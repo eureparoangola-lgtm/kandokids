@@ -19,7 +19,7 @@ interface Charge {
 const STATUS: Record<Charge["status"], { label: string; bg: string; fg: string }> = {
   pending: { label: "Por pagar", bg: colors.amberSoft, fg: "#92400E" },
   reported: { label: "A confirmar pela empresa", bg: "#E0E7FF", fg: colors.inkSoft },
-  paid: { label: "Paga ✓", bg: colors.greenSoft, fg: colors.green },
+  paid: { label: "Paga", bg: colors.greenSoft, fg: colors.green },
 };
 const METHODS = ["transferencia", "multicaixa_express", "deposito"] as const;
 
@@ -89,7 +89,7 @@ function BankCard({ b }: { b: CompanyBank }) {
         <View style={{ gap: space.xs }}>
           <Text selectable style={{ fontSize: 16, fontWeight: "600", color: colors.text, letterSpacing: 0.5 }}>{b.iban}</Text>
           <Pressable accessibilityRole="button" onPress={async () => { await Clipboard.setStringAsync(b.iban!.replace(/\s/g, "")); setCopied(true); }}>
-            <Text style={{ color: colors.inkSoft, fontWeight: "600" }}>{copied ? "IBAN copiado ✓" : "Copiar IBAN"}</Text>
+            <Text style={{ color: colors.inkSoft, fontWeight: "600" }}>{copied ? "IBAN copiado" : "Copiar IBAN"}</Text>
           </Pressable>
         </View>
       )}

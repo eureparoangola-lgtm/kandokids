@@ -1,7 +1,7 @@
 import { BOARDING_STATUS_LABELS } from "@kandokids/shared";
 import { Stack, router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { Badge, Banner, Button, Card, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
+import { Badge, Banner, Button, Card, Icon, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { blockedMessage, currentTrip, statusSentence } from "@/lib/child";
 import { STATUS_STYLE } from "@/lib/format";
@@ -20,7 +20,7 @@ export default function GuardianHome() {
         options={{
           headerRight: () => (
             <Pressable accessibilityLabel="Notificações" onPress={() => router.push("/encarregado/notificacoes")} style={{ paddingHorizontal: 8 }}>
-              <Text style={{ fontSize: 20 }}>🔔</Text>
+              <Icon name="notifications-outline" size={24} color="#fff" />
             </Pressable>
           ),
         }}
@@ -65,10 +65,10 @@ export default function GuardianHome() {
 
       <SectionLabel>Conta</SectionLabel>
       {data?.some((c) => c.features.parent_payments) && (
-        <Button title="Pagamentos (mensalidade)" icon="💰" variant="secondary" onPress={() => router.push("/encarregado/pagamentos")} />
+        <Button title="Pagamentos (mensalidade)" icon="wallet-outline" variant="secondary" onPress={() => router.push("/encarregado/pagamentos")} />
       )}
-      <Button title="Extras (SMS, alertas…)" icon="⭐" variant="secondary" onPress={() => router.push("/encarregado/extras")} />
-      <Button title="Tenho um código de convite" icon="🔑" variant="secondary" onPress={() => router.push("/codigo")} />
+      <Button title="Extras (SMS, alertas…)" icon="sparkles-outline" variant="secondary" onPress={() => router.push("/encarregado/extras")} />
+      <Button title="Tenho um código de convite" icon="key-outline" variant="secondary" onPress={() => router.push("/codigo")} />
       <Button title="Terminar sessão" variant="ghost" onPress={signOut} />
     </Screen>
   );

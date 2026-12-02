@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
-import { Badge, Banner, Button, Card, Field, Loading, Muted, Screen, SectionLabel, Sheet } from "@/components/ui";
+import { Badge, Banner, Button, Card, Field, Icon, Loading, Muted, Screen, SectionLabel, Sheet } from "@/components/ui";
 import { hhmm, STATUS_STYLE } from "@/lib/format";
 import { errorMessage, supabase } from "@/lib/supabase";
 import { colors, radius, space } from "@/lib/theme";
@@ -59,7 +59,10 @@ export default function TripScreen() {
 
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontWeight: "700", color: colors.muted }}>{toSchool ? "🌅 " : "🏠 "}{DIRECTION_LABELS[trip.direction]}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name={toSchool ? "school-outline" : "home-outline"} size={18} color={colors.muted} />
+            <Text style={{ fontWeight: "700", color: colors.muted }}>{DIRECTION_LABELS[trip.direction]}</Text>
+          </View>
           <Badge label={TRIP_STATUS_LABELS[trip.status]} bg={inProgress ? colors.greenSoft : "#F1F5F9"} fg={inProgress ? colors.green : colors.muted} />
         </View>
         <Text style={{ fontSize: 20, fontWeight: "800", color: colors.ink }}>{trip.route_name}</Text>
@@ -77,17 +80,17 @@ export default function TripScreen() {
       {notice && <Banner kind="success">{notice}</Banner>}
 
       {trip.status === "scheduled" && (
-        <Button title="Iniciar viagem" icon="▶️" variant="brand" loading={busy === "start"}
+        <Button title="Iniciar viagem" icon="play-outline" variant="brand" loading={busy === "start"}
           onPress={() => run("start", "start_trip", { p_trip_id: trip.trip_id }, "Viagem iniciada. Os pais foram avisados.")} />
       )}
 
       {inProgress && (
         <View style={{ flexDirection: "row", gap: space.sm }}>
           {trip.features.qr_checkin && (
-            <Button style={{ flex: 1 }} title="Ler cartão" icon="📷" onPress={() => router.push(`/assistente/scan/${trip.trip_id}`)} />
+            <Button style={{ flex: 1 }} title="Ler cartão" icon="qr-code-outline" onPress={() => router.push(`/assistente/scan/${trip.trip_id}`)} />
           )}
           {trip.features.incident_broadcast && (
-            <Button style={{ flex: 1 }} title="Avisar pais" icon="📢" variant="secondary" onPress={() => setPanel({ kind: "incident" })} />
+            <Button style={{ flex: 1 }} title="Avisar pais" icon="megaphone-outline" variant="secondary" onPress={() => setPanel({ kind: "incident" })} />
           )}
           {trip.features.sos_button && (
             <Button title="SOS" variant="danger" onPress={() => setPanel({ kind: "sos" })} />
@@ -100,7 +103,7 @@ export default function TripScreen() {
         <StudentRow key={s.trip_student_id} s={s} expanded={expanded === s.student_id} onToggle={() => setExpanded(expanded === s.student_id ? null : s.student_id)}>
           {inProgress && (
             <View style={{ flexDirection: "row", gap: space.sm }}>
-              <Button style={{ flex: 2 }} title="Entrou na viatura" icon="✓" loading={busy === `pick-${s.trip_student_id}`}
+              <Button style={{ flex: 2 }} title="Entrou na viatura" icon="checkmark" loading={busy === `pick-${s.trip_student_id}`}
                 onPress={() => run(`pick-${s.trip_student_id}`, "record_pickup", { p_trip_student_id: s.trip_student_id, p_method: "manual", ...tracker.coords() }, `${s.full_name} a bordo.`)} />
               <Button style={{ flex: 1 }} title="Não apareceu" variant="secondary" loading={busy === `ns-${s.trip_student_id}`}
                 onPress={() => run(`ns-${s.trip_student_id}`, "mark_no_show", { p_trip_student_id: s.trip_student_id })} />
@@ -112,7 +115,7 @@ export default function TripScreen() {
       {onBoard.length > 0 && <SectionLabel>A bordo · {onBoard.length}</SectionLabel>}
       {onBoard.map((s) => (
         <StudentRow key={s.trip_student_id} s={s} expanded={expanded === s.student_id} onToggle={() => setExpanded(expanded === s.student_id ? null : s.student_id)}>
-          <Button title={toSchool ? "Entregue na escola" : "Entregar em casa"} icon="🏁" variant="brand"
+          <Button title={toSchool ? "Entregue na escola" : "Entregar em casa"} icon="flag-outline" variant="brand"
             onPress={() => setPanel({ kind: "dropoff", student: s })} />
         </StudentRow>
       ))}
@@ -123,7 +126,7 @@ export default function TripScreen() {
       ))}
 
       {inProgress && (
-        <Button title="Terminar viagem" icon="⏹" variant="secondary" style={{ marginTop: space.lg }} onPress={() => setPanel({ kind: "end" })} />
+        <Button title="Terminar viagem" icon="stop-circle-outline" variant="secondary" style={{ marginTop: space.lg }} onPress={() => setPanel({ kind: "end" })} />
       )}
       {trip.status === "completed" && (
         <Banner kind="success">Viagem concluída às {hhmm(trip.ended_at)}.</Banner>
@@ -163,7 +166,7 @@ export default function TripScreen() {
       )}
 
       {panel?.kind === "sos" && (
-        <Sheet visible title="🚨 Emergência" onClose={() => setPanel(null)}>
+        <Sheet visible title="Emergência" onClose={() => setPanel(null)}>
           <Muted>A empresa e todos os pais desta viatura recebem um alerta com a sua localização.</Muted>
           <Button title="Enviar alerta SOS" variant="danger" loading={busy === "sos"}
             onPress={async () => {
@@ -192,17 +195,22 @@ function StudentRow({ s, expanded, onToggle, children }: { s: ManifestStudent; e
         </View>
         <Badge label={BOARDING_STATUS_LABELS[s.status] + (s.picked_up_at && s.status === "on_board" ? ` ${hhmm(s.picked_up_at)}` : s.delivered_at ? ` ${hhmm(s.delivered_at)}` : "")} bg={st.bg} fg={st.fg} />
       </Pressable>
-      {s.medical_notes && <Text style={{ color: colors.red, fontWeight: "600" }}>⚕️ {s.medical_notes}</Text>}
+      {s.medical_notes && (
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+          <Icon name="medkit-outline" size={18} color={colors.red} />
+          <Text style={{ flex: 1, color: colors.red, fontWeight: "600" }}>{s.medical_notes}</Text>
+        </View>
+      )}
       {expanded && (
         <View style={{ gap: space.xs, paddingVertical: space.xs }}>
           {s.guardians.map((g) => (
             <Pressable key={g.full_name} accessibilityRole="button" disabled={!g.phone} onPress={() => g.phone && Linking.openURL(`tel:${g.phone}`)}>
-              <Text style={{ color: colors.inkSoft }}>📞 {g.full_name}{g.relationship ? ` (${g.relationship})` : ""} · {g.phone ?? "sem telefone"}</Text>
+              <Text style={{ color: colors.inkSoft }}><Icon name="call-outline" size={15} color={colors.inkSoft} /> {g.full_name}{g.relationship ? ` (${g.relationship})` : ""} · {g.phone ?? "sem telefone"}</Text>
             </Pressable>
           ))}
           {s.home_lat != null && s.home_lng != null && (
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${s.home_lat},${s.home_lng}`)}>
-              <Text style={{ color: colors.inkSoft }}>🧭 Navegar até casa</Text>
+              <Text style={{ color: colors.inkSoft }}><Icon name="navigate-outline" size={15} color={colors.inkSoft} /> Navegar até casa</Text>
             </Pressable>
           )}
         </View>
@@ -300,7 +308,7 @@ function EndTripSheet({ trip, onBoard, busy, onClose, onConfirm }: {
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => setChecked(!checked)}
           style={{ flexDirection: "row", gap: space.md, alignItems: "center", padding: space.md, borderRadius: radius.md, backgroundColor: colors.brandSoft }}>
           <View style={{ width: 28, height: 28, borderRadius: 6, borderWidth: 2, borderColor: colors.ink, backgroundColor: checked ? colors.ink : "#fff", alignItems: "center", justifyContent: "center" }}>
-            {checked && <Text style={{ color: "#fff", fontWeight: "800" }}>✓</Text>}
+            {checked && <Icon name="checkmark" size={18} color="#fff" />}
           </View>
           <Text style={{ flex: 1, fontSize: 15, color: colors.ink, fontWeight: "600" }}>Verifiquei todos os bancos, incluindo os de trás. A viatura está vazia.</Text>
         </Pressable>
@@ -314,10 +322,10 @@ function EndTripSheet({ trip, onBoard, busy, onClose, onConfirm }: {
 }
 
 const INCIDENTS = [
-  { type: "delay", label: "⏱ Atraso" },
-  { type: "breakdown", label: "🔧 Avaria" },
-  { type: "route_change", label: "↪️ Mudança de rota" },
-  { type: "other", label: "💬 Outro" },
+  { type: "delay", label: "Atraso", icon: "time-outline" },
+  { type: "breakdown", label: "Avaria", icon: "construct-outline" },
+  { type: "route_change", label: "Mudança de rota", icon: "swap-horizontal-outline" },
+  { type: "other", label: "Outro", icon: "chatbubble-outline" },
 ] as const;
 
 function IncidentSheet({ busy, onClose, onSend }: { busy: boolean; onClose: () => void; onSend: (type: string, message: string) => void }) {
@@ -329,7 +337,10 @@ function IncidentSheet({ busy, onClose, onSend }: { busy: boolean; onClose: () =
         {INCIDENTS.map((i) => (
           <Pressable key={i.type} accessibilityRole="radio" accessibilityState={{ checked: type === i.type }} onPress={() => setType(i.type)}
             style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, borderWidth: 2, borderColor: type === i.type ? colors.ink : colors.border }}>
-            <Text style={{ color: colors.ink, fontWeight: "600" }}>{i.label}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Icon name={i.icon} size={17} />
+              <Text style={{ color: colors.ink, fontWeight: "600" }}>{i.label}</Text>
+            </View>
           </Pressable>
         ))}
       </View>

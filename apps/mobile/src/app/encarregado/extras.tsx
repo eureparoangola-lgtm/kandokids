@@ -77,7 +77,7 @@ export default function Extras() {
           <Card testID="payment-instructions">
             <Text style={{ color: colors.text, fontSize: 15 }}>{settings.payment_instructions}</Text>
             {whatsapp ? (
-              <Button title="Enviar comprovativo por WhatsApp" icon="💬" variant="secondary"
+              <Button title="Enviar comprovativo por WhatsApp" icon="logo-whatsapp" variant="secondary"
                 onPress={() => Linking.openURL(whatsappLink(whatsapp, "Olá Kandokids! Envio o comprovativo de pagamento do extra."))} />
             ) : null}
           </Card>

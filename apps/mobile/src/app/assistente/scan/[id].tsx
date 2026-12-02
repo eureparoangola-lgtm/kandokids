@@ -30,7 +30,7 @@ export default function Scan() {
     }
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const { data: s } = await supabase.from("students").select("full_name").eq("id", (data as { student_id: string }).student_id).single();
-    setResult({ ok: true, text: `${s?.full_name ?? "Criança"} a bordo ✓` });
+    setResult({ ok: true, text: `${s?.full_name ?? "Criança"} a bordo` });
     setManual("");
   }
 

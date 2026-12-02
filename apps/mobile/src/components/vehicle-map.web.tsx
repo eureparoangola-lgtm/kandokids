@@ -8,9 +8,11 @@ import { LUANDA, type Point, type VehicleMapProps } from "./vehicle-map.types";
 
 const busIcon = L.divIcon({
   className: "",
-  html: `<div style="width:36px;height:36px;border-radius:18px;background:${colors.brand};border:3px solid ${colors.ink};display:flex;align-items:center;justify-content:center;font-size:18px">🚌</div>`,
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
+  html: `<div style="width:38px;height:38px;border-radius:19px;background:${colors.ink};border:3px solid ${colors.brand};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M4 16V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9a2 2 0 0 1-1 1.73V19a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-1.27A2 2 0 0 1 4 16Zm2-8v4h12V8H6Zm1.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>
+  </div>`,
+  iconSize: [38, 38],
+  iconAnchor: [19, 19],
 });
 
 function Follow({ point }: { point: Point }) {

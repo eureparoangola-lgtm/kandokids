@@ -3,7 +3,7 @@ import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Pressable, Text, View } from "react-native";
-import { Badge, Banner, Button, Card, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
+import { Badge, Banner, Button, Card, Icon, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, space } from "@/lib/theme";
 import type { CrewTrip } from "@/lib/types";
@@ -32,7 +32,7 @@ export default function CrewHome() {
         options={{
           headerRight: () => (
             <Pressable accessibilityLabel="Notificações" onPress={() => router.push("/encarregado/notificacoes")} style={{ paddingHorizontal: 8 }}>
-              <Text style={{ fontSize: 20 }}>🔔</Text>
+              <Icon name="notifications-outline" size={24} color="#fff" />
             </Pressable>
           ),
         }}
@@ -49,7 +49,7 @@ export default function CrewHome() {
           style={t.status === "in_progress" ? { borderColor: colors.green, borderWidth: 2 } : undefined}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <Text style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>
-              {t.direction === "to_school" ? "🌅 " : "🏠 "}{DIRECTION_LABELS[t.direction].toUpperCase()}
+              {DIRECTION_LABELS[t.direction].toUpperCase()}
               {t.scheduled_time ? ` · ${t.scheduled_time.slice(0, 5)}` : ""}
             </Text>
             <Badge label={TRIP_STATUS_LABELS[t.status]} {...STATUS_COLORS[t.status]} />
@@ -66,7 +66,7 @@ export default function CrewHome() {
       ))}
 
       <SectionLabel>Outros</SectionLabel>
-      <Button title="Mensagens dos pais" icon="💬" variant="secondary" onPress={() => router.push("/assistente/mensagens")} />
+      <Button title="Mensagens dos pais" icon="chatbubbles-outline" variant="secondary" onPress={() => router.push("/assistente/mensagens")} />
       <Button title="Terminar sessão" variant="ghost" onPress={signOut} />
     </Screen>
   );

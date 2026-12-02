@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ComponentProps, ReactNode } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -14,6 +15,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, space } from "@/lib/theme";
+
+export type IconName = ComponentProps<typeof Ionicons>["name"];
+
+/** Ícones de linha (Ionicons) — consistentes em Android, iOS e web. */
+export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
+  return <Ionicons name={name} size={size} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
+}
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const content = <View style={styles.screenInner}>{children}</View>;
@@ -39,14 +47,17 @@ export function Card({ children, style, onPress, testID }: { children: ReactNode
 type Variant = "primary" | "brand" | "secondary" | "danger" | "ghost";
 
 export function Button({ title, onPress, variant = "primary", disabled, loading, icon, style }: {
-  title: string; onPress: () => void; variant?: Variant; disabled?: boolean; loading?: boolean; icon?: string; style?: StyleProp<ViewStyle>;
+  title: string; onPress: () => void; variant?: Variant; disabled?: boolean; loading?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>;
 }) {
   const v = VARIANTS[variant];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled || loading} onPress={onPress}
       style={({ pressed }) => [styles.button, { backgroundColor: v.bg, borderColor: v.border }, (disabled || loading) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}>
       {loading ? <ActivityIndicator color={v.fg} /> : (
-        <Text style={[styles.buttonText, { color: v.fg }]}>{icon ? `${icon}  ` : ""}{title}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          {icon && <Icon name={icon} size={19} color={v.fg} />}
+          <Text style={[styles.buttonText, { color: v.fg, flexShrink: 1 }]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );

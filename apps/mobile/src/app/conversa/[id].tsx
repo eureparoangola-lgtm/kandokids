@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Banner } from "@/components/ui";
+import { Banner, Icon } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { hhmm } from "@/lib/format";
 import { errorMessage, supabase } from "@/lib/supabase";
@@ -58,7 +58,7 @@ export default function Conversation() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen options={{ title: title ? `💬 ${title}` : "Mensagens" }} />
+      <Stack.Screen options={{ title: title ?? "Mensagens" }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
         <FlatList
           ref={list}
@@ -102,7 +102,7 @@ export default function Conversation() {
             />
             <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={() => send(text)} disabled={sending || !text.trim()}
               style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: text.trim() ? colors.ink : colors.border, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: "#fff", fontSize: 20 }}>➤</Text>
+              <Icon name="send" size={20} color="#fff" />
             </Pressable>
           </View>
         </View>

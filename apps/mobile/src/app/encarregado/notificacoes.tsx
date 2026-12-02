@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Text, View } from "react-native";
-import { Card, Loading, Muted, Screen } from "@/components/ui";
+import { Card, Icon, Loading, Muted, Screen, type IconName } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { minutesAgo } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
@@ -10,9 +10,27 @@ import { useRealtime } from "@/lib/use-rpc";
 
 interface Notification { id: string; type: string; title: string; body: string; created_at: string; read_at: string | null; data: { conversation_id?: string } }
 
-const ICONS: Record<string, string> = {
-  picked_up: "🚌", delivered: "✅", proximity: "📍", vehicle_changed: "🔁", speeding: "⚠️",
-  no_show: "❗", message: "💬", student_absent: "🚫", tuition_due: "💰", service_paused: "⏸️", service_restored: "▶️", addons_extended: "⭐", tuition_paid: "✅", tuition_rejected: "⚠️", tuition_reported: "💰", student_absence_cancelled: "↩️", trip_started: "▶️", addon_activated: "⭐", pin_changed: "🔐", pin_failed: "🚨",
+const ICONS: Record<string, { icon: IconName; color: string }> = {
+  picked_up: { icon: "bus-outline", color: colors.inkSoft },
+  delivered: { icon: "checkmark-circle-outline", color: colors.green },
+  proximity: { icon: "location-outline", color: colors.inkSoft },
+  vehicle_changed: { icon: "swap-horizontal-outline", color: colors.inkSoft },
+  speeding: { icon: "speedometer-outline", color: colors.red },
+  no_show: { icon: "alert-circle-outline", color: colors.red },
+  trip_started: { icon: "play-circle-outline", color: colors.inkSoft },
+  message: { icon: "chatbubble-ellipses-outline", color: colors.inkSoft },
+  student_absent: { icon: "remove-circle-outline", color: colors.muted },
+  student_absence_cancelled: { icon: "refresh-circle-outline", color: colors.inkSoft },
+  tuition_due: { icon: "wallet-outline", color: colors.brand },
+  tuition_reported: { icon: "wallet-outline", color: colors.brand },
+  tuition_paid: { icon: "checkmark-circle-outline", color: colors.green },
+  tuition_rejected: { icon: "alert-circle-outline", color: colors.red },
+  addon_activated: { icon: "sparkles-outline", color: colors.brand },
+  addons_extended: { icon: "sparkles-outline", color: colors.brand },
+  pin_changed: { icon: "lock-closed-outline", color: colors.inkSoft },
+  pin_failed: { icon: "warning-outline", color: colors.red },
+  service_paused: { icon: "pause-circle-outline", color: colors.red },
+  service_restored: { icon: "play-circle-outline", color: colors.green },
 };
 
 export default function Notifications() {
@@ -38,7 +56,15 @@ export default function Notifications() {
           onPress={n.data?.conversation_id ? () => router.push({ pathname: "/conversa/[id]", params: { id: n.data.conversation_id! } })
             : n.type.startsWith("tuition_") ? () => router.push("/encarregado/pagamentos") : undefined}>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <Text style={{ fontSize: 22 }}>{ICONS[n.type] ?? (n.type.startsWith("incident_") ? "📢" : "🔔")}</Text>
+            {(() => {
+              const meta = ICONS[n.type] ?? (n.type.startsWith("incident_")
+                ? { icon: "megaphone-outline" as IconName, color: colors.red } : { icon: "notifications-outline" as IconName, color: colors.inkSoft });
+              return (
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}>
+                  <Icon name={meta.icon} size={22} color={meta.color} />
+                </View>
+              );
+            })()}
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontWeight: "700", color: colors.ink }}>{n.title}</Text>
               <Text style={{ color: colors.text }}>{n.body}</Text>
