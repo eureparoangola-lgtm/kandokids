@@ -45,7 +45,10 @@ pnpm --filter @kandokids/mobile start                # QR code for Expo Go / dev
 - **Free plan, forever:** 1 vehicle and up to 15 students, all features, no ads.
 - **Paid extras are sold by Kandokids directly to parents** (SMS, speeding alerts, …). Companies never see them.
   One payment covers all of a parent's children, even in different companies.
-- **Pro plan:** fixed fee of **475 000 Kz** (editable in `/plataforma/definicoes`), up to **10 vehicles**, unlimited students.
+- **Pro plan:** **475 000 Kz per month** (editable in `/plataforma/definicoes`), up to **10 vehicles**, unlimited students.
+  Kandokids renews it month by month (**+1 mês** in `/plataforma/empresas`); the company admin is warned 5 days and 1 day
+  before the paid month ends and Kandokids on the last day; without renewal the company falls back to the free-plan limits
+  (no data is lost).
   More vehicles only with a request approved by Kandokids (**Plano → Pedir mais viaturas**, approved in **/plataforma/pedidos**).
 - **One vehicle, one company:** a plate (compared without spaces or dashes) can only be registered once across the platform.
   Companies cannot delete vehicles or change plates; **removing** a vehicle creates a request that Kandokids approves or rejects,

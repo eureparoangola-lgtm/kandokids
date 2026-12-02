@@ -2,7 +2,7 @@ import { whatsappLink } from "@kandokids/shared";
 import { ActionForm, inputClass, labelClass } from "@/components/action-form";
 import { requirePlatformAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { setPayments, setPlan, setStatus } from "./actions";
+import { extendPro, setPayments, setPlan, setStatus } from "./actions";
 
 type Company = {
   id: string; name: string; phone: string | null; email: string | null; nif: string | null; city: string | null;
@@ -17,6 +17,8 @@ const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-AO") :
 export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   await requirePlatformAdmin();
   const { filtro } = await searchParams;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Luanda" }).format(new Date());
+  const soon = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Luanda" }).format(new Date(Date.now() + 5 * 864e5));
   const supabase = await createClient();
   const { data } = await supabase.rpc("platform_companies");
   const all = (data ?? []) as Company[];
@@ -50,8 +52,13 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4">
                   <span className="min-w-0">
                     <span className="font-semibold text-ink-900">{c.name}</span>
-                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${c.plan === "pro" ? "bg-ink-900 text-white" : "bg-slate-100 text-slate-700"}`}>
-                      {c.plan === "pro" ? `PRO até ${fmt(c.license_expires_at)}` : "GRATUITO"}
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${
+                      c.plan !== "pro" ? "bg-slate-100 text-slate-700"
+                        : c.license_expires_at && c.license_expires_at < today ? "bg-red-100 text-red-800"
+                        : c.license_expires_at && c.license_expires_at <= soon ? "bg-brand-100 text-ink-900" : "bg-ink-900 text-white"}`}>
+                      {c.plan !== "pro" ? "GRATUITO"
+                        : c.license_expires_at && c.license_expires_at < today ? `PRO EXPIRADO a ${fmt(c.license_expires_at)}`
+                        : `PRO até ${fmt(c.license_expires_at)}`}
                     </span>
                     {suspended && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">SUSPENSA</span>}
                     <span className="block text-sm text-slate-500">{[c.city, c.phone, `registada a ${fmt(c.created_at)}`].filter(Boolean).join(" · ")}</span>
@@ -84,12 +91,16 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                   </div>
                   <div>
                     <h3 className="mb-2 text-sm font-semibold text-ink-900">Plano</h3>
+                    <ActionForm action={extendPro} submitLabel={c.plan === "pro" ? "+1 mês de Pro (pago)" : "Ativar Pro: 1 mês (pago)"} variant="brand" className="mb-4">
+                      <input type="hidden" name="company_id" value={c.id} />
+                      <input type="hidden" name="months" value="1" />
+                    </ActionForm>
                     <ActionForm action={setPlan} submitLabel="Guardar plano" className="space-y-3">
                       <input type="hidden" name="company_id" value={c.id} />
                       <label className={labelClass}>Plano
                         <select name="plan" defaultValue={c.plan} className={inputClass}>
                           <option value="free">Gratuito (1 viatura, 15 alunos)</option>
-                          <option value="pro">Pro (até 10 viaturas)</option>
+                          <option value="pro">Pro (até 10 viaturas, mensal)</option>
                         </select>
                       </label>
                       <label className={labelClass}>Pro pago até

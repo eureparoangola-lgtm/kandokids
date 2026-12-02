@@ -35,7 +35,7 @@ export default async function PlanPage() {
   const pending = (requests ?? []).find((r) => r.status === "pending");
 
   const rows = [
-    ["Preço", "Grátis", `${formatKz(proPrice)} (taxa fixa)`],
+    ["Preço", "Grátis", `${formatKz(proPrice)} / mês`],
     ["Viaturas", "1", "Até 10 (mais a pedido)"],
     ["Alunos", "Até 15", "Ilimitados"],
     ["Todas as funcionalidades (mapa, PIN, SOS, mensagens…)", "✓", "✓"],
@@ -48,7 +48,8 @@ export default async function PlanPage() {
       <header>
         <h1 className="text-2xl font-bold text-ink-900">Plano</h1>
         <p className="mt-1 text-slate-600">
-          Está no plano <strong>{session.plan.isPro ? "Pro" : "gratuito"}</strong> · {vehicles ?? 0} de {session.plan.maxVehicles} viaturas.
+          Está no plano <strong>{session.plan.isPro ? "Pro" : "gratuito"}</strong> · {vehicles ?? 0} de {session.plan.maxVehicles} viaturas
+          {session.plan.isPro && session.plan.proUntil && <> · pago até <strong>{new Date(session.plan.proUntil + "T00:00:00").toLocaleDateString("pt-AO")}</strong></>}.
         </p>
       </header>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -67,7 +68,7 @@ export default async function PlanPage() {
       {!session.plan.isPro && session.canAdmin && (
         <section className="rounded-xl border border-brand-400 bg-brand-50 p-5">
           <h2 className="font-semibold text-ink-900">Pedir o plano Pro</h2>
-          <p className="mb-4 mt-1 text-sm text-slate-600">{formatKz(proPrice)} (taxa fixa). A equipa Kandokids contacta-o para combinar o pagamento.</p>
+          <p className="mb-4 mt-1 text-sm text-slate-600">{formatKz(proPrice)} por mês. A equipa Kandokids contacta-o para combinar o pagamento.</p>
           <ActionForm action={requestPro} submitLabel="Pedir plano Pro" variant="brand" className="space-y-3">
             <label className={labelClass}>Mensagem (opcional)
               <textarea name="message" rows={2} className={inputClass} placeholder="ex.: temos 4 viaturas e 60 alunos" />

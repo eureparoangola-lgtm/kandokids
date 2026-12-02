@@ -77,6 +77,18 @@ test("approves a vehicle removal and switches payments off for a company", async
   await expect(kianda).toContainText("Pagamento da mensalidade na app: ativo");
 });
 
+test("renews a company's Pro plan by one month", async ({ page }) => {
+  await login(page, "plataforma@kandokids.ao");
+  await page.getByRole("navigation").getByRole("link", { name: "Empresas" }).click();
+  const kianda = page.getByTestId("empresa-Kianda Transportes Escolares");
+  const before = await kianda.locator("summary").innerText();
+  await kianda.locator("summary").click();
+  await kianda.getByRole("button", { name: "+1 mês de Pro (pago)" }).click();
+  await expect(kianda.getByText(/^Pro pago até \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+  await page.reload();
+  await expect(kianda.locator("summary")).not.toHaveText(before); // the paid-until date moved forward
+});
+
 test("suspends a company, which blocks its dashboard, then reactivates it", async ({ page, browser }) => {
   await login(page, "plataforma@kandokids.ao");
   await page.getByRole("navigation").getByRole("link", { name: "Empresas" }).click();

@@ -699,5 +699,46 @@ do $$ begin
 end $$;
 reset role;
 
+-- -----------------------------------------------------------------------------
+\echo '22. Plano Pro mensal: avisos, fim do mês pago e renovação'
+update public.companies set license_expires_at = public.luanda_today() + 5 where id = :'empresa';
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert public.notify_pro_expiring() >= 1;
+  assert public.notify_pro_expiring() = 0, 'Não repete no mesmo dia';
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000a1' and type = 'pro_expiring');
+  perform public._ok('5 dias antes: o administrador da Kianda é avisado (uma só vez por dia)');
+end $$;
+update public.companies set license_expires_at = public.luanda_today() where id = :'empresa';
+do $$ begin
+  perform public.notify_pro_expiring();
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-000000000001' and type = 'pro_expiring_platform');
+  perform public._ok('No último dia: a Kandokids é avisada');
+end $$;
+update public.companies set license_expires_at = public.luanda_today() - 3 where id = :'empresa';
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+do $$ begin
+  assert not (select is_pro from public.company_limits(public.my_company_id()));
+  perform public._expect_error($q$insert into public.vehicles (company_id, plate) values (public.my_company_id(), 'LD-80-80-AA')$q$, '%plano gratuito%');
+  assert (select count(*) from public.vehicles where company_id = public.my_company_id() and active) > 1, 'As viaturas continuam lá';
+  perform public._ok('Sem renovação: limites do plano gratuito, sem perder viaturas');
+  perform public._expect_error($q$select public.platform_extend_pro(public.my_company_id())$q$, '%Sem permissão%');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+do $$ declare d date; begin
+  d := public.platform_extend_pro('11111111-1111-1111-1111-111111111111');
+  assert d = (public.luanda_today() - 1 + interval '1 month')::date, format('renovado até %s', d);
+  d := public.platform_extend_pro('11111111-1111-1111-1111-111111111111');
+  assert d = (public.luanda_today() - 1 + interval '2 months')::date, 'O 2.º mês soma ao fim do primeiro';
+  perform public._ok('Kandokids renovou: +1 mês a contar de hoje (atrasado) e +1 mês somado ao fim');
+end $$;
+reset role;
+do $$ begin
+  assert (select is_pro from public.company_limits('11111111-1111-1111-1111-111111111111'));
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000a1' and type = 'pro_renewed');
+  perform public._ok('A Kianda volta ao Pro e é avisada');
+end $$;
+
 \echo ''
 \echo 'Todos os testes passaram ✔'

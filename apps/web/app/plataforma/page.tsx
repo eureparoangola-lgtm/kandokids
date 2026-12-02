@@ -23,7 +23,10 @@ async function markHandled(formData: FormData) {
 export default async function PlatformHome() {
   await requirePlatformAdmin();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("platform_overview");
+  const [{ data, error }, { data: price }] = await Promise.all([
+    supabase.rpc("platform_overview"),
+    supabase.from("platform_settings").select("value").eq("key", "pro_price_kz").maybeSingle(),
+  ]);
   if (error || !data) return <p className="text-red-700">{error?.message ?? "Sem dados."}</p>;
   const o = data as Overview;
 
@@ -38,7 +41,7 @@ export default async function PlatformHome() {
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">Empresas</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Empresas" value={o.companies} hint={`${o.companies_new_30d} ${o.companies_new_30d === 1 ? "nova" : "novas"} nos últimos 30 dias`} />
-          <Stat label="Plano Pro" value={o.companies_pro} />
+          <Stat label="Plano Pro" value={o.companies_pro} hint={`${formatKz(o.companies_pro * Number(price?.value ?? 475000))} / mês`} />
           <Stat label="Plano gratuito" value={o.companies_free} />
           <Stat label="Suspensas" value={o.companies_suspended} highlight={o.companies_suspended > 0} />
         </div>
