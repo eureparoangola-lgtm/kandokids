@@ -820,5 +820,37 @@ do $$ begin
 end $$;
 reset role;
 
+-- -----------------------------------------------------------------------------
+\echo '24. Extras dos pais prolongados pelos dias sem serviço'
+select ends_on as fim_paulo from public.guardian_addons where guardian_id = :'paulo' and feature_key = 'speeding_alerts' \gset
+select ends_on as fim_joana from public.guardian_addons where guardian_id = :'joana' and feature_key = 'sms_alerts' \gset
+-- A Kianda deixou de ter Pro há 3 dias (o serviço parou nesse dia)
+update public.companies set license_expires_at = public.luanda_today() - 4 where id = :'empresa';
+select set_config('request.jwt.claim.sub', '', false);
+select public.notify_vehicle_service('11111111-1111-1111-1111-111111111111', true);
+update public.company_service_outages set started_on = public.luanda_today() - 3 where company_id = :'empresa' and ended_on is null;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_extend_pro('11111111-1111-1111-1111-111111111111');
+reset role;
+select set_config('teste.fim_paulo', :'fim_paulo', false), set_config('teste.fim_joana', :'fim_joana', false);
+do $$ begin
+  assert (select ends_on from public.guardian_addons where guardian_id = '00000000-0000-0000-0000-0000000000b2' and feature_key = 'speeding_alerts')
+         = current_setting('teste.fim_paulo')::date + 4, 'Paulo: +4 dias (3 dias + o dia da renovação)';
+  assert (select ends_on from public.guardian_addons where guardian_id = '00000000-0000-0000-0000-0000000000b1' and feature_key = 'sms_alerts')
+         = current_setting('teste.fim_joana')::date, 'Joana (viatura principal) não perdeu serviço';
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000b2'
+                 and type = 'addons_extended' and body like '%prolongados 4 dias%Alertas de excesso de velocidade até%');
+  assert (select days from public.company_service_outages where company_id = '11111111-1111-1111-1111-111111111111' order by created_at desc limit 1) = 4;
+  perform public._ok('Paulo: alertas de velocidade prolongados 4 dias e avisado; Joana (viatura principal) sem alteração');
+end $$;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_extend_pro('11111111-1111-1111-1111-111111111111');
+reset role;
+do $$ begin
+  assert (select ends_on from public.guardian_addons where guardian_id = '00000000-0000-0000-0000-0000000000b2' and feature_key = 'speeding_alerts')
+         = current_setting('teste.fim_paulo')::date + 4, 'Renovar outra vez (com Pro ativo) não prolonga de novo';
+  perform public._ok('Uma renovação com o Pro ainda ativo não volta a prolongar');
+end $$;
+
 \echo ''
 \echo 'Todos os testes passaram ✔'

@@ -53,6 +53,7 @@ pnpm --filter @kandokids/mobile start                # QR code for Expo Go / dev
 - **Main vehicle:** each company has exactly one (the first one added; switchable only while on Pro). If the Pro month is not
   renewed, only the main vehicle keeps live tracking, messages, notifications/SMS and "vai / não vai" for parents; parents of
   children on the other vehicles are notified why (and again when the company renews). The crew keeps working normally.
+  On renewal, those parents' paid extras are extended by the days without service (renewal day included).
 - **One vehicle, one company:** a plate (compared without spaces or dashes) can only be registered once across the platform.
   Companies cannot delete vehicles or change plates; **removing** a vehicle creates a request that Kandokids approves or rejects,
   and the plate stays with the company until it is approved.

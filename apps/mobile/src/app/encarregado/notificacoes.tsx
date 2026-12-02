@@ -12,7 +12,7 @@ interface Notification { id: string; type: string; title: string; body: string; 
 
 const ICONS: Record<string, string> = {
   picked_up: "🚌", delivered: "✅", proximity: "📍", vehicle_changed: "🔁", speeding: "⚠️",
-  no_show: "❗", message: "💬", student_absent: "🚫", tuition_due: "💰", service_paused: "⏸️", service_restored: "▶️", tuition_paid: "✅", tuition_rejected: "⚠️", tuition_reported: "💰", student_absence_cancelled: "↩️", trip_started: "▶️", addon_activated: "⭐", pin_changed: "🔐", pin_failed: "🚨",
+  no_show: "❗", message: "💬", student_absent: "🚫", tuition_due: "💰", service_paused: "⏸️", service_restored: "▶️", addons_extended: "⭐", tuition_paid: "✅", tuition_rejected: "⚠️", tuition_reported: "💰", student_absence_cancelled: "↩️", trip_started: "▶️", addon_activated: "⭐", pin_changed: "🔐", pin_failed: "🚨",
 };
 
 export default function Notifications() {
