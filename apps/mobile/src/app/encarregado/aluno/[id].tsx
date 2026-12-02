@@ -5,7 +5,7 @@ import { Linking, Switch, Text, View } from "react-native";
 import { Badge, Banner, Button, Card, Loading, Muted, Screen, SectionLabel } from "@/components/ui";
 import { VehicleMap } from "@/components/vehicle-map";
 import { useAuth } from "@/lib/auth";
-import { currentTrip, statusSentence } from "@/lib/child";
+import { blockedMessage, currentTrip, statusSentence } from "@/lib/child";
 import { hhmm, luandaDate, minutesAgo, STATUS_STYLE } from "@/lib/format";
 import { errorMessage, supabase } from "@/lib/supabase";
 import { colors, space } from "@/lib/theme";
@@ -69,6 +69,8 @@ export default function ChildDetail() {
           </Muted>
         )}
       </Card>
+
+      {child.service_blocked && <Banner>{blockedMessage(child)}</Banner>}
 
       {tracking && (
         <View style={{ gap: space.xs }}>

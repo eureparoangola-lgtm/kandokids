@@ -740,5 +740,85 @@ do $$ begin
   perform public._ok('A Kianda volta ao Pro e é avisada');
 end $$;
 
+-- -----------------------------------------------------------------------------
+\echo '23. Viatura principal: sem Pro, só ela mantém o serviço para os pais'
+\set kiame '44444444-0000-0000-0000-000000000004'
+\set carrinha '33333333-0000-0000-0000-000000000002'
+do $$ begin
+  assert (select is_main from public.vehicles where plate = 'LD-23-45-AB'), 'A primeira viatura é a principal';
+  assert (select count(*) from public.vehicles where company_id = '11111111-1111-1111-1111-111111111111' and is_main) = 1;
+  assert not public.student_service_blocked('44444444-0000-0000-0000-000000000004'), 'Com Pro, o Kiame tem serviço';
+  perform public._ok('Uma só viatura principal por empresa (a primeira); com Pro todas têm serviço');
+end $$;
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+do $$ begin
+  perform public._expect_error($q$update public.vehicles set is_main = true where plate = 'LD-67-89-CD'$q$, '%Tornar principal%');
+  perform public.set_main_vehicle('33333333-0000-0000-0000-000000000002');
+  perform public.set_main_vehicle('33333333-0000-0000-0000-000000000001');
+  assert (select is_main from public.vehicles where plate = 'LD-23-45-AB');
+  perform public._ok('Com Pro, a empresa troca a viatura principal (e só pelo botão próprio)');
+end $$;
+reset role;
+
+-- A Kianda não renovou: hoje é o 1.º dia sem Pro
+update public.companies set license_expires_at = public.luanda_today() - 1 where id = :'empresa';
+select set_config('request.jwt.claim.sub', '', false);
+select public.notify_pro_expiring();
+select public.generate_trips('11111111-1111-1111-1111-111111111111');
+do $$ begin
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000b2'
+                 and type = 'service_paused' and body like '%não renovou%LD-67-89-CD de Kiame%');
+  assert not exists (select 1 from public.notifications where type = 'service_paused' and body like '%de Rita%');
+  assert not exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000b1' and type = 'service_paused');
+  perform public._ok('Paulo é avisado de que a viatura do Kiame perdeu o serviço (Rita e os filhos da Joana vão na principal)');
+end $$;
+
+select set_config('request.jwt.claim.sub', :'paulo', false); set role authenticated;
+do $$ declare k jsonb; r jsonb; begin
+  select x into k from jsonb_array_elements(public.get_guardian_dashboard()) x where x ->> 'first_name' = 'Kiame';
+  select x into r from jsonb_array_elements(public.get_guardian_dashboard()) x where x ->> 'first_name' = 'Rita';
+  assert (k ->> 'service_blocked')::boolean and jsonb_array_length(k -> 'trips') = 0 and k -> 'chat_vehicle' = 'null'::jsonb;
+  assert not (k -> 'features' ->> 'live_tracking')::boolean and not (k -> 'features' ->> 'absence_toggle')::boolean;
+  assert k -> 'blocked_vehicle' ->> 'plate' = 'LD-67-89-CD';
+  assert not (r ->> 'service_blocked')::boolean, 'Rita continua com serviço';
+  perform public._expect_error($q$select public.open_vehicle_conversation('44444444-0000-0000-0000-000000000004')$q$, '%suspensas%');
+  perform public._expect_error($q$insert into public.absences (student_id, service_date, created_by)
+     values ('44444444-0000-0000-0000-000000000004', public.luanda_today() + 1, auth.uid())$q$, '%row-level security%');
+  perform public._ok('Kiame: sem viagens, mapa, mensagens nem "vai / não vai"; a Rita mantém tudo');
+end $$;
+reset role;
+
+-- A tripulação continua a trabalhar; os pais não recebem avisos dessa viatura
+select set_config('request.jwt.claim.sub', :'esperanca', false); set role authenticated;
+select public.start_trip((select id from public.trips where vehicle_id = :'carrinha' and service_date = public.luanda_today() and status = 'scheduled' limit 1));
+select public.record_pickup((select ts.id from public.trip_students ts join public.trips t on t.id = ts.trip_id
+  where ts.student_id = :'kiame' and t.vehicle_id = :'carrinha' and t.status = 'in_progress' limit 1));
+reset role;
+do $$ begin
+  assert (select ts.status from public.trip_students ts join public.trips t on t.id = ts.trip_id
+          where ts.student_id = '44444444-0000-0000-0000-000000000004' and t.status = 'in_progress' limit 1) = 'on_board';
+  assert not exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000b2'
+                     and type = 'picked_up' and body like 'Kiame%' and created_at > now() - interval '1 minute');
+  perform public._ok('A assistente regista o Kiame a bordo; o Paulo não recebe o aviso');
+end $$;
+
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+do $$ begin
+  perform public._expect_error($q$select public.set_main_vehicle('33333333-0000-0000-0000-000000000002')$q$, '%plano Pro ativo%');
+  perform public._ok('Sem Pro, a empresa não pode trocar a viatura principal para contornar a regra');
+end $$;
+reset role;
+
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_extend_pro('11111111-1111-1111-1111-111111111111');
+reset role;
+select set_config('request.jwt.claim.sub', :'paulo', false); set role authenticated;
+do $$ begin
+  assert exists (select 1 from public.notifications where recipient_id = auth.uid() and type = 'service_restored');
+  assert not (select (x ->> 'service_blocked')::boolean from jsonb_array_elements(public.get_guardian_dashboard()) x where x ->> 'first_name' = 'Kiame');
+  perform public._ok('Renovado: o Paulo é avisado e o serviço do Kiame volta');
+end $$;
+reset role;
+
 \echo ''
 \echo 'Todos os testes passaram ✔'

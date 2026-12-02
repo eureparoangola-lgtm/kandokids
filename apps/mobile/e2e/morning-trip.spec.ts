@@ -181,3 +181,16 @@ test("parent pays the monthly fee to the company in the app", async ({ browser }
   await expect(parent.getByText(/A empresa vai confirmar o pagamento/)).toBeVisible();
   await expect(ana).toContainText("A confirmar pela empresa");
 });
+
+test("company did not renew Pro: parent of a child on a non-main vehicle is told why and gets no service", async ({ browser }) => {
+  const parent = await openAs(browser, "lucia@exemplo.ao");
+  const tomas = parent.getByTestId("child-Tomás");
+  await expect(tomas).toContainText("Sem serviço");
+  await expect(tomas).toContainText("A Transportes Lunda não renovou o plano Kando Kids");
+  await tomas.click();
+  await expect(parent.getByText(/não recebe a localização, as mensagens nem os avisos da viatura Coaster Lunda/)).toBeVisible();
+  await expect(parent.getByRole("button", { name: /Enviar mensagem/ })).toHaveCount(0);
+  await expect(parent.getByLabel("Vai à escola hoje")).toHaveCount(0);
+  await parent.goto("/encarregado/notificacoes");
+  await expect(parent.getByText("Serviço suspenso pela empresa")).toBeVisible();
+});

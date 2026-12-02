@@ -35,6 +35,9 @@ export interface Child {
   company_suspended: boolean;
   /** Viatura para mensagens: a da viagem de hoje ou a da rota (existe mesmo sem viagem). */
   chat_vehicle: Vehicle | null;
+  /** Empresa sem plano Pro e criança numa viatura que não é a principal: sem serviço para os pais. */
+  service_blocked: boolean;
+  blocked_vehicle: Vehicle | null;
   has_pin: boolean;
   absent_today: boolean;
   absent_tomorrow: boolean;

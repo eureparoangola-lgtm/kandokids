@@ -9,6 +9,7 @@ export function currentTrip(child: Child): ChildTrip | null {
 
 /** Frase curta sobre onde está a criança. */
 export function statusSentence(child: Child, trip: ChildTrip | null): string {
+  if (child.service_blocked) return "Localização e avisos suspensos pela empresa de transporte.";
   if (child.absent_today) return `${child.first_name} não vai hoje.`;
   if (!trip) return "Sem viagens hoje.";
   const v = trip.vehicle.nickname ?? trip.vehicle.plate;
@@ -30,4 +31,10 @@ export function statusSentence(child: Child, trip: ChildTrip | null): string {
     default:
       return "";
   }
+}
+
+/** Explicação para os pais quando a viatura do filho ficou sem serviço. */
+export function blockedMessage(child: Child): string {
+  const v = child.blocked_vehicle;
+  return `A ${child.company_name} não renovou o plano Kando Kids. A viagem continua a ser feita normalmente, mas enquanto a empresa não renovar não recebe a localização, as mensagens nem os avisos da viatura${v ? ` ${v.nickname ?? v.plate} (${v.plate})` : ""}. Fale com a empresa de transporte.`;
 }

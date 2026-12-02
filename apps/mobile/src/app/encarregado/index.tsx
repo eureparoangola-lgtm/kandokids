@@ -3,7 +3,7 @@ import { Stack, router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Badge, Banner, Button, Card, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { currentTrip, statusSentence } from "@/lib/child";
+import { blockedMessage, currentTrip, statusSentence } from "@/lib/child";
 import { STATUS_STYLE } from "@/lib/format";
 import type { Child } from "@/lib/types";
 import { useRealtime, useRpc } from "@/lib/use-rpc";
@@ -48,12 +48,13 @@ export default function GuardianHome() {
                 <Muted>{[child.grade, child.school_name].filter(Boolean).join(" · ")}</Muted>
               </View>
               <Badge
-                label={child.absent_today ? "Não vai hoje" : trip ? BOARDING_STATUS_LABELS[trip.status] : "Sem viagem"}
+                label={child.service_blocked ? "Sem serviço" : child.absent_today ? "Não vai hoje" : trip ? BOARDING_STATUS_LABELS[trip.status] : "Sem viagem"}
                 bg={style.bg}
                 fg={style.fg}
               />
             </View>
             <Text style={{ fontSize: 15, color: colors.text, marginTop: space.xs }}>{statusSentence(child, trip)}</Text>
+            {child.service_blocked && <Banner>{blockedMessage(child)}</Banner>}
             {child.company_suspended && (
               <Banner>O serviço da {child.company_name} na Kandokids está suspenso. Contacte a empresa de transporte.</Banner>
             )}

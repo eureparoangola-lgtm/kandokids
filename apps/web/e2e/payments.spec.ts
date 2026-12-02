@@ -36,6 +36,15 @@ test("a plate can only exist once, and removal waits for Kandokids", async ({ pa
   await page.getByRole("button", { name: "Adicionar viatura" }).click();
   await expect(page.getByText(/já está registada na Kandokids/)).toBeVisible();
 
+  // Main vehicle: one per company, switchable while on Pro
+  await expect(page.getByTestId("viatura-LD-23-45-AB")).toContainText("PRINCIPAL");
+  const white = page.getByTestId("viatura-LD-67-89-CD");
+  await white.getByRole("button", { name: "Tornar principal" }).click();
+  await expect(white).toContainText("PRINCIPAL");
+  await expect(page.getByTestId("viatura-LD-23-45-AB")).not.toContainText("PRINCIPAL");
+  await page.getByTestId("viatura-LD-23-45-AB").getByRole("button", { name: "Tornar principal" }).click();
+  await expect(page.getByTestId("viatura-LD-23-45-AB")).toContainText("PRINCIPAL");
+
   await expect(page.getByTestId("viatura-LD-77-77-RR")).toContainText("Remoção pendente");
   const blue = page.getByTestId("viatura-LD-23-45-AB");
   await blue.getByText("Remover").click();
