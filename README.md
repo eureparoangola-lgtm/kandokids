@@ -45,7 +45,15 @@ pnpm --filter @kandokids/mobile start                # QR code for Expo Go / dev
 - **Free plan, forever:** 1 vehicle and up to 15 students, all features, no ads.
 - **Paid extras are sold by Kandokids directly to parents** (SMS, speeding alerts, …). Companies never see them.
   One payment covers all of a parent's children, even in different companies.
-- **Pro plan:** unlimited vehicles and students (yearly licence or monthly fee). Companies request it from the dashboard (**Plano**), and Kandokids staff are notified.
+- **Pro plan:** fixed fee of **475 000 Kz** (editable in `/plataforma/definicoes`), up to **10 vehicles**, unlimited students.
+  More vehicles only with a request approved by Kandokids (**Plano → Pedir mais viaturas**, approved in **/plataforma/pedidos**).
+- **One vehicle, one company:** a plate (compared without spaces or dashes) can only be registered once across the platform.
+  Companies cannot delete vehicles or change plates; **removing** a vehicle creates a request that Kandokids approves or rejects,
+  and the plate stays with the company until it is approved.
+- **Parents pay the transport company in the app** (switched on per company by Kandokids, `/plataforma/empresas`):
+  the company sets its bank details and monthly fee (with optional per-student amounts) under **Pagamentos**; monthly fees are
+  created on the 1st (05:10 Luanda) or on demand; parents see the amount and bank details, tap **"Já paguei"** with a reference,
+  and the company confirms or rejects. A payment gateway can replace the manual confirmation later.
 - **Self-service:** a company signs up at `/registar`, adds its vehicle, **imports students from Excel/CSV**
   (columns are recognized by name: Nome, Classe, Escola, Morada, Encarregado, Telefone, Parentesco), invites its
   assistants, creates a route, and **sends each parent a WhatsApp invite** with a code.

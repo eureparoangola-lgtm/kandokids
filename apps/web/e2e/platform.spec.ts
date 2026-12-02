@@ -59,6 +59,24 @@ test("payment instructions are saved", async ({ page }) => {
   await expect(page.getByText("Definições guardadas.")).toBeVisible();
 });
 
+test("approves a vehicle removal and switches payments off for a company", async ({ page }) => {
+  await login(page, "plataforma@kandokids.ao");
+  await page.getByRole("navigation").getByRole("link", { name: /Pedidos/ }).click();
+  const old = page.getByTestId("remocao-LD-77-77-RR");
+  await expect(old).toContainText("Motivo: Vendida");
+  await old.getByRole("button", { name: "Aprovar remoção" }).click();
+  await expect(page.getByTestId("remocao-LD-77-77-RR")).toHaveCount(0);
+
+  await page.getByRole("navigation").getByRole("link", { name: "Empresas" }).click();
+  const kianda = page.getByTestId("empresa-Kianda Transportes Escolares");
+  await kianda.locator("summary").click();
+  await expect(kianda).toContainText("Pagamento da mensalidade na app: ativo");
+  await kianda.getByRole("button", { name: "Desativar" }).click();
+  await expect(kianda).toContainText("Pagamento da mensalidade na app: desligado");
+  await kianda.getByRole("button", { name: "Ativar" }).click();
+  await expect(kianda).toContainText("Pagamento da mensalidade na app: ativo");
+});
+
 test("suspends a company, which blocks its dashboard, then reactivates it", async ({ page, browser }) => {
   await login(page, "plataforma@kandokids.ao");
   await page.getByRole("navigation").getByRole("link", { name: "Empresas" }).click();

@@ -45,6 +45,7 @@ function Navigator() {
       <Stack.Screen name="encarregado/aluno/[id]" options={{ title: "" }} />
       <Stack.Screen name="encarregado/pin/[id]" options={{ title: "PIN de entrega" }} />
       <Stack.Screen name="encarregado/extras" options={{ title: "Extras" }} />
+      <Stack.Screen name="encarregado/pagamentos" options={{ title: "Pagamentos" }} />
       <Stack.Screen name="encarregado/notificacoes" options={{ title: "Notificações" }} />
       <Stack.Screen name="conversa/[id]" options={{ title: "Mensagens" }} />
       <Stack.Screen name="assistente/index" options={{ title: "As minhas viagens" }} />

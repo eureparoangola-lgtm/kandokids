@@ -63,6 +63,9 @@ export default function GuardianHome() {
       })}
 
       <SectionLabel>Conta</SectionLabel>
+      {data?.some((c) => c.features.parent_payments) && (
+        <Button title="Pagamentos (mensalidade)" icon="💰" variant="secondary" onPress={() => router.push("/encarregado/pagamentos")} />
+      )}
       <Button title="Extras (SMS, alertas…)" icon="⭐" variant="secondary" onPress={() => router.push("/encarregado/extras")} />
       <Button title="Tenho um código de convite" icon="🔑" variant="secondary" onPress={() => router.push("/codigo")} />
       <Button title="Terminar sessão" variant="ghost" onPress={signOut} />

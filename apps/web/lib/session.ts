@@ -12,6 +12,8 @@ export interface StaffSession {
   companyName: string;
   canAdmin: boolean; // funcionalidades, preços, extras
   plan: { isPro: boolean; maxVehicles: number | null; maxStudents: number | null };
+  /** Pagamento da mensalidade na app (ativado pela Kandokids). */
+  parentPayments: boolean;
 }
 
 /** Garante que o utilizador é gestor de uma empresa; senão redireciona. */
@@ -34,8 +36,11 @@ export async function requireManager(): Promise<StaffSession> {
   if (!company) redirect("/login?erro=sem-empresa");
   if (company.license_status === "suspended") redirect("/suspensa");
 
-  const { data: limits } = await supabase.rpc("company_limits", { p_company_id: company.id }).single<{
-    max_vehicles: number | null; max_students: number | null; is_pro: boolean }>();
+  const [{ data: limits }, { data: payments }] = await Promise.all([
+    supabase.rpc("company_limits", { p_company_id: company.id }).single<{
+      max_vehicles: number | null; max_students: number | null; is_pro: boolean }>(),
+    supabase.rpc("company_has_feature", { p_company_id: company.id, p_feature_key: "parent_payments" }),
+  ]);
 
   return {
     userId: profile.id,
@@ -45,6 +50,7 @@ export async function requireManager(): Promise<StaffSession> {
     companyName: company.name,
     canAdmin: profile.role === "company_admin" || profile.role === "platform_admin",
     plan: { isPro: Boolean(limits?.is_pro), maxVehicles: limits?.max_vehicles ?? null, maxStudents: limits?.max_students ?? null },
+    parentPayments: payments === true,
   };
 }
 

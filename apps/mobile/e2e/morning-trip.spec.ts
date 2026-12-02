@@ -167,3 +167,17 @@ test("parent logs out cleanly and lands on the login screen", async ({ browser }
   await parent.goBack(); // the back button must not show the parent's data again
   await expect(parent.getByTestId("child-Ana")).toHaveCount(0);
 });
+
+test("parent pays the monthly fee to the company in the app", async ({ browser }) => {
+  const parent = await openAs(browser, "joana@exemplo.ao");
+  await parent.getByRole("button", { name: /Pagamentos/ }).click();
+  const ana = parent.getByTestId("mensalidade-Ana Neto");
+  await expect(ana).toContainText(/30\s000\sKz/);
+  await expect(parent.getByTestId("dados-bancarios")).toContainText("AO06 0040 0000 1234 5678 1019 0");
+  await ana.getByRole("button", { name: "Já paguei" }).click();
+  await parent.getByRole("radio", { name: "Multicaixa Express" }).click();
+  await parent.getByLabel("Referência ou nº do comprovativo").fill("MCX-98765");
+  await parent.getByRole("button", { name: "Avisar a empresa" }).click();
+  await expect(parent.getByText(/A empresa vai confirmar o pagamento/)).toBeVisible();
+  await expect(ana).toContainText("A confirmar pela empresa");
+});

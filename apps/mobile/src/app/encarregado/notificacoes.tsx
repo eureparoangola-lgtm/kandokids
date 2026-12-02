@@ -12,7 +12,7 @@ interface Notification { id: string; type: string; title: string; body: string; 
 
 const ICONS: Record<string, string> = {
   picked_up: "🚌", delivered: "✅", proximity: "📍", vehicle_changed: "🔁", speeding: "⚠️",
-  no_show: "❗", message: "💬", student_absent: "🚫", student_absence_cancelled: "↩️", trip_started: "▶️", addon_activated: "⭐", pin_changed: "🔐", pin_failed: "🚨",
+  no_show: "❗", message: "💬", student_absent: "🚫", tuition_due: "💰", tuition_paid: "✅", tuition_rejected: "⚠️", tuition_reported: "💰", student_absence_cancelled: "↩️", trip_started: "▶️", addon_activated: "⭐", pin_changed: "🔐", pin_failed: "🚨",
 };
 
 export default function Notifications() {
@@ -35,7 +35,8 @@ export default function Notifications() {
       {items?.length === 0 && <Card><Muted>Ainda não há notificações.</Muted></Card>}
       {items?.map((n) => (
         <Card key={n.id} style={!n.read_at ? { borderColor: colors.brand, borderWidth: 2 } : undefined}
-          onPress={n.data?.conversation_id ? () => router.push({ pathname: "/conversa/[id]", params: { id: n.data.conversation_id! } }) : undefined}>
+          onPress={n.data?.conversation_id ? () => router.push({ pathname: "/conversa/[id]", params: { id: n.data.conversation_id! } })
+            : n.type.startsWith("tuition_") ? () => router.push("/encarregado/pagamentos") : undefined}>
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Text style={{ fontSize: 22 }}>{ICONS[n.type] ?? (n.type.startsWith("incident_") ? "📢" : "🔔")}</Text>
             <View style={{ flex: 1, gap: 2 }}>

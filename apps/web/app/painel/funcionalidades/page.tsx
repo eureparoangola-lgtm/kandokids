@@ -16,7 +16,7 @@ export default async function FuncionalidadesPage() {
 
   const byKey = new Map((companyFeatures ?? []).map((cf) => [cf.feature_key, cf]));
   // Os extras pagos pelos pais são vendidos pela Kandokids: não aparecem às empresas.
-  const features = (allFeatures ?? []).filter((f) => f.default_mode !== "addon" && byKey.get(f.key)?.mode !== "addon");
+  const features = (allFeatures ?? []).filter((f) => f.default_mode !== "addon" && byKey.get(f.key)?.mode !== "addon" && !f.platform_managed);
   const active = features.filter((f) => (byKey.get(f.key)?.mode ?? f.default_mode) !== "off").length;
 
   return (

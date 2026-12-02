@@ -17,48 +17,74 @@ async function addVehicle(_prev: ActionState, formData: FormData): Promise<Actio
     color: String(formData.get("color") ?? "").trim() || null,
     capacity: Number(formData.get("capacity") || 15),
   });
-  if (error) return { error: error.code === "23505" ? "Já existe uma viatura com esta matrícula." : error.message };
+  if (error) return { error: error.message };
   revalidatePath("/painel", "layout");
   return { ok: `Viatura ${plate} adicionada.` };
 }
 
-async function toggleVehicle(formData: FormData) {
+async function requestRemoval(_prev: ActionState, formData: FormData): Promise<ActionState> {
   "use server";
   await requireManager();
   const supabase = await createClient();
-  await supabase.from("vehicles").update({ active: formData.get("active") === "true" }).eq("id", String(formData.get("id")));
+  const { error } = await supabase.rpc("request_vehicle_removal", {
+    p_vehicle_id: String(formData.get("id")), p_reason: String(formData.get("reason") ?? "").trim(),
+  });
+  if (error) return { error: error.message };
   revalidatePath("/painel", "layout");
+  return { ok: "Pedido enviado à Kandokids." };
 }
 
-type Vehicle = { id: string; plate: string; nickname: string | null; model: string | null; color: string | null; capacity: number; active: boolean };
+type Vehicle = {
+  id: string; plate: string; nickname: string | null; model: string | null; color: string | null; capacity: number;
+  status: "active" | "removal_pending" | "removed"; removal_reason: string | null; removal_requested_at: string | null;
+};
 
 export default async function VehiclesPage() {
   const session = await requireManager();
   const supabase = await createClient();
-  const { data } = await supabase.from("vehicles").select("id, plate, nickname, model, color, capacity, active")
-    .eq("company_id", session.companyId).order("active", { ascending: false }).order("plate").returns<Vehicle[]>();
+  const { data } = await supabase.from("vehicles")
+    .select("id, plate, nickname, model, color, capacity, status, removal_reason, removal_requested_at")
+    .eq("company_id", session.companyId).neq("status", "removed").order("plate").returns<Vehicle[]>();
+  const vehicles = data ?? [];
 
   return (
     <div className="space-y-8">
       <header>
         <h1 className="text-2xl font-bold text-ink-900">Viaturas</h1>
-        <p className="mt-1 text-slate-600">As viaturas aparecem aos pais com o nome e a matrícula, para saberem exatamente em que carro está o filho.</p>
+        <p className="mt-1 max-w-2xl text-slate-600">
+          Os pais veem o nome e a matrícula para saberem exatamente em que carro está o filho.
+          Cada matrícula só pode estar registada numa empresa; a remoção de uma viatura é confirmada pela Kandokids.
+        </p>
+        {session.plan.maxVehicles !== null && (
+          <p className="mt-2 text-sm text-slate-500">{vehicles.length} de {session.plan.maxVehicles} viaturas do seu plano.</p>
+        )}
       </header>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        {(data ?? []).length === 0 && <p className="p-6 text-sm text-slate-500">Ainda não tem viaturas. Adicione a primeira abaixo.</p>}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        {vehicles.length === 0 && <p className="p-6 text-sm text-slate-500">Ainda não tem viaturas. Adicione a primeira abaixo.</p>}
         <ul className="divide-y divide-slate-100">
-          {(data ?? []).map((v) => (
-            <li key={v.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${v.active ? "" : "opacity-50"}`}>
-              <div>
-                <p className="font-semibold">{v.nickname ?? v.plate} <span className="font-normal text-slate-500">· {v.plate}</span></p>
-                <p className="text-sm text-slate-500">{[v.model, v.color, `${v.capacity} lugares`].filter(Boolean).join(" · ")}</p>
+          {vehicles.map((v) => (
+            <li key={v.id} data-testid={`viatura-${v.plate}`} className="px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{v.nickname ?? v.plate} <span className="font-normal text-slate-500">· {v.plate}</span></p>
+                  <p className="text-sm text-slate-500">{[v.model, v.color, `${v.capacity} lugares`].filter(Boolean).join(" · ")}</p>
+                </div>
+                {v.status === "removal_pending" ? (
+                  <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-semibold text-ink-900">Remoção pendente (Kandokids)</span>
+                ) : (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-slate-500 underline-offset-4 hover:text-red-700 hover:underline">Remover</summary>
+                    <ActionForm action={requestRemoval} submitLabel="Pedir remoção" className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={v.id} />
+                      <label className="text-xs text-slate-600">Motivo
+                        <input name="reason" required className="mt-1 block w-56 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" placeholder="ex.: viatura vendida" />
+                      </label>
+                    </ActionForm>
+                  </details>
+                )}
               </div>
-              <form action={toggleVehicle}>
-                <input type="hidden" name="id" value={v.id} />
-                <input type="hidden" name="active" value={String(!v.active)} />
-                <button className="text-sm text-slate-500 underline-offset-4 hover:text-ink-900 hover:underline">{v.active ? "Desativar" : "Reativar"}</button>
-              </form>
+              {v.status === "removal_pending" && v.removal_reason && <p className="mt-1 text-xs text-slate-500">Motivo: {v.removal_reason}</p>}
             </li>
           ))}
         </ul>
@@ -75,7 +101,6 @@ export default async function VehiclesPage() {
             <label className={labelClass}>Lugares<input name="capacity" type="number" min={1} defaultValue={15} className={inputClass} /></label>
           </div>
         </ActionForm>
-        {!session.plan.isPro && <p className="mt-3 text-xs text-slate-500">Plano gratuito: 1 viatura ativa.</p>}
       </section>
     </div>
   );

@@ -145,7 +145,7 @@ jobs:
 
       - name: Reset data and build the app for the web
         run: |
-          ANON=$(./scripts/test-stack/up.sh | tail -1)
+          ANON=$(./scripts/test-stack/up.sh apps/mobile/e2e/seed-e2e.sql | tail -1)
           printf "EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\n" "$ANON" > apps/mobile/.env.local
           pnpm --filter @kandokids/mobile build:web
       - name: App tests (parent + assistant)

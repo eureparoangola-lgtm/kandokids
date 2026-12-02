@@ -35,7 +35,8 @@ export type FeatureKey =
   | "absence_toggle"
   | "qr_checkin"
   | "route_optimization"
-  | "trip_feedback";
+  | "trip_feedback"
+  | "parent_payments";
 
 export interface Feature {
   key: FeatureKey;
@@ -47,6 +48,7 @@ export interface Feature {
   default_mode: FeatureMode;
   addon_price_kz: number | null; // preço mensal do extra (cobrado pela Kandokids)
   sort_order: number;
+  platform_managed: boolean; // ligada/desligada só pela Kandokids
 }
 
 export interface CompanyFeature {
@@ -114,6 +116,7 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   referencia: "Pagamento por referência",
   transferencia: "Transferência bancária",
   numerario: "Numerário",
+  deposito: "Depósito bancário",
 };
 
 const kz = new Intl.NumberFormat("pt-AO", { style: "currency", currency: "AOA", maximumFractionDigits: 0 });

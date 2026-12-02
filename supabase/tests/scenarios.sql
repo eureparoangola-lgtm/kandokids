@@ -371,7 +371,7 @@ select public.register_company('Bento Transportes', '+244924000000') as nova \gs
 do $$ begin
   assert public.my_role() = 'company_admin', 'Dono passa a administrador';
   assert (select plan from public.companies where id = public.my_company_id()) = 'free';
-  assert (select count(*) from public.company_features where company_id = public.my_company_id()) = 19, 'Funcionalidades criadas';
+  assert (select count(*) from public.company_features where company_id = public.my_company_id()) = (select count(*) from public.features), 'Funcionalidades criadas';
   perform public._expect_error($q$select public.register_company('Outra', '+244')$q$, '%já pertence a uma empresa%');
   perform public._ok('Carlos registou a empresa no plano gratuito e é administrador');
 end $$;
@@ -556,6 +556,148 @@ do $$ begin
                  and type = 'message' and title = 'Mensagem da viatura');
   perform public._ok('A resposta da assistente notifica o Paulo');
 end $$;
+
+-- -----------------------------------------------------------------------------
+\echo '19. Uma viatura só numa empresa; remoção aprovada pela Kandokids'
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false); set role authenticated;
+do $$ declare n int; begin
+  perform public._expect_error($q$insert into public.vehicles (company_id, plate) values (public.my_company_id(), 'ld 23 45 ab')$q$, '%já está registada%');
+  perform public._ok('A Bento não consegue registar a viatura LD-23-45-AB da Kianda (mesmo escrita de outra forma)');
+  perform public._expect_error($q$update public.vehicles set plate = 'LD-00-00-XX' where plate = 'LD-99-99-ZZ'$q$, '%não pode ser alterada%');
+  delete from public.vehicles where plate = 'LD-99-99-ZZ';
+  get diagnostics n = row_count;
+  assert n = 0, 'A empresa não pode apagar viaturas';
+  perform public._ok('A empresa não pode mudar a matrícula nem apagar a viatura');
+  perform public.request_vehicle_removal((select id from public.vehicles where plate = 'LD-99-99-ZZ'), 'Viatura vendida');
+  assert (select status from public.vehicles where plate = 'LD-99-99-ZZ') = 'removal_pending';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+do $$ begin
+  perform public._expect_error($q$insert into public.vehicles (company_id, plate) values ('11111111-1111-1111-1111-111111111111', 'LD-99-99-ZZ')$q$, '%já está registada%');
+  perform public._ok('Com a remoção pendente, a matrícula continua presa à Bento');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_resolve_vehicle_removal((select id from public.vehicles where plate = 'LD-99-99-ZZ'), true);
+reset role;
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+insert into public.vehicles (company_id, plate, nickname) values ('11111111-1111-1111-1111-111111111111', 'LD-99-99-ZZ', 'Carrinha Nova');
+reset role;
+do $$ begin
+  assert exists (select 1 from public.notifications n join public.profiles p on p.id = n.recipient_id
+                 where n.type = 'vehicle_removed' and p.full_name = 'Carlos Bento');
+  perform public._ok('Kandokids aprovou a remoção (a Bento foi avisada); a Kianda já pode registar a viatura');
+end $$;
+
+-- -----------------------------------------------------------------------------
+\echo '20. Plano Pro: até 10 viaturas; mais só com pedido aprovado'
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+insert into public.vehicles (company_id, plate)
+select '11111111-1111-1111-1111-111111111111', 'LD-50-00-' || chr(64 + i) || chr(64 + i) from generate_series(1, 7) i;
+do $$ begin
+  assert (select count(*) from public.vehicles where company_id = public.my_company_id() and active) = 10;
+  perform public._expect_error($q$insert into public.vehicles (company_id, plate) values (public.my_company_id(), 'LD-60-00-AA')$q$, '%plano Pro inclui até 10 viaturas%');
+  perform public._ok('Pro: 10 viaturas; a 11.ª é recusada');
+  perform public.request_more_vehicles(12, 'Novo contrato com o Colégio Girassol');
+  perform public._expect_error('select public.request_more_vehicles(15)', '%pedido pendente%');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_resolve_vehicle_limit((select id from public.vehicle_limit_requests where status = 'pending'), true);
+reset role;
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+insert into public.vehicles (company_id, plate) values ('11111111-1111-1111-1111-111111111111', 'LD-60-00-AA');
+do $$ begin
+  assert (select max_vehicles from public.company_limits(public.my_company_id())) = 12;
+  perform public._ok('Pedido aprovado: limite de 12 viaturas e a 11.ª entra');
+end $$;
+reset role;
+
+-- -----------------------------------------------------------------------------
+\echo '21. Pagamento da mensalidade à empresa na app'
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+do $$ begin
+  perform public._expect_error($q$update public.company_features set mode = 'included'
+     where company_id = '11111111-1111-1111-1111-111111111111' and feature_key = 'parent_payments'$q$, '%ativada pela Kandokids%');
+  perform public._expect_error($q$select public.generate_monthly_charges('11111111-1111-1111-1111-111111111111')$q$, '%não está ativo%');
+  perform public._ok('A empresa não ativa sozinha os pagamentos na app');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_set_feature('11111111-1111-1111-1111-111111111111', 'parent_payments', true);
+reset role;
+
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+insert into public.company_payment_settings (company_id, bank_name, account_holder, iban, mcx_express_phone, monthly_fee_kz, due_day)
+values ('11111111-1111-1111-1111-111111111111', 'BAI', 'Kianda Transportes, Lda', 'AO06 0040 0000 1234 5678 1019 0', '923000000', 25000, 10);
+update public.students set monthly_fee_kz = 30000 where id = :'ana';
+do $$ declare n int; begin
+  n := public.generate_monthly_charges('11111111-1111-1111-1111-111111111111');
+  assert n = 4, format('4 alunos, obtido %s', n);
+  assert public.generate_monthly_charges('11111111-1111-1111-1111-111111111111') = 0, 'Não duplica';
+  perform public._ok('Kandokids ativou; a Kianda definiu IBAN e mensalidade; 4 mensalidades criadas (sem duplicar)');
+end $$;
+reset role;
+
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+do $$ declare p jsonb; ana uuid; begin
+  p := public.get_my_payments();
+  assert jsonb_array_length(p -> 'charges') = 2, 'Ana e Miguel';
+  assert (select (x ->> 'amount_kz')::numeric from jsonb_array_elements(p -> 'charges') x where x ->> 'student_name' = 'Ana Neto') = 30000;
+  assert p -> 'companies' -> 0 ->> 'iban' like 'AO06%';
+  assert exists (select 1 from public.notifications where recipient_id = auth.uid() and type = 'tuition_due');
+  perform public._ok('Joana vê as 2 mensalidades (Ana 30 000 Kz com valor próprio) e o IBAN da empresa');
+  select id into ana from public.tuition_charges where student_id = '44444444-0000-0000-0000-000000000001';
+  perform public.report_tuition_payment(ana, 'transferencia', 'TRF-2026-001');
+end $$;
+reset role;
+select id as cobranca_ana from public.tuition_charges where student_id = :'ana' \gset
+select set_config('request.jwt.claim.sub', :'paulo', false); set role authenticated;
+select set_config('teste.cobranca_ana', :'cobranca_ana', false);
+do $$ begin
+  assert (select count(*) from public.tuition_charges where student_id = '44444444-0000-0000-0000-000000000001') = 0, 'Paulo não vê';
+  perform public._expect_error(format('select public.report_tuition_payment(%L, %L)',
+    current_setting('teste.cobranca_ana'), 'x'), '%Sem permissão%');
+  perform public._ok('Paulo não vê nem mexe nas mensalidades da Joana');
+end $$;
+reset role;
+
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+do $$ declare ana uuid; begin
+  select id into ana from public.tuition_charges where student_id = '44444444-0000-0000-0000-000000000001';
+  assert (select status from public.tuition_charges where id = ana) = 'reported';
+  assert exists (select 1 from public.notifications where recipient_id = auth.uid() and type = 'tuition_reported' and body like '%TRF-2026-001%');
+  perform public._expect_error(format('select public.confirm_tuition_payment(%L, false)', ana), '%motivo%');
+  perform public.confirm_tuition_payment(ana, false, 'Ainda não recebido no banco');
+  assert (select status from public.tuition_charges where id = ana) = 'pending';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+select public.report_tuition_payment((select id from public.tuition_charges where student_id = :'ana'), 'multicaixa_express', 'MCX-777');
+reset role;
+select set_config('request.jwt.claim.sub', :'admin', false); set role authenticated;
+select public.confirm_tuition_payment((select id from public.tuition_charges where student_id = :'ana'), true);
+reset role;
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+do $$ begin
+  assert exists (select 1 from public.notifications where recipient_id = auth.uid() and type = 'tuition_rejected');
+  assert exists (select 1 from public.notifications where recipient_id = auth.uid() and type = 'tuition_paid');
+  perform public._expect_error($q$select public.report_tuition_payment((select id from public.tuition_charges where student_id = '44444444-0000-0000-0000-000000000001'), 'x')$q$, '%já está paga%');
+  perform public._ok('Recusado com motivo → Joana paga de novo → empresa confirma; Joana é avisada das duas vezes');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_set_feature('11111111-1111-1111-1111-111111111111', 'parent_payments', false);
+reset role;
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+do $$ begin
+  assert jsonb_array_length(public.get_my_payments() -> 'charges') = 0;
+  assert jsonb_array_length(public.get_my_payments() -> 'companies') = 0;
+  assert (select count(*) from public.company_payment_settings) = 0, 'IBAN deixa de estar visível';
+  perform public._ok('Kandokids desligou: os pagamentos e o IBAN deixam de aparecer aos pais');
+end $$;
+reset role;
 
 \echo ''
 \echo 'Todos os testes passaram ✔'

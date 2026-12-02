@@ -2,11 +2,12 @@ import { whatsappLink } from "@kandokids/shared";
 import { ActionForm, inputClass, labelClass } from "@/components/action-form";
 import { requirePlatformAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { setPlan, setStatus } from "./actions";
+import { setPayments, setPlan, setStatus } from "./actions";
 
 type Company = {
   id: string; name: string; phone: string | null; email: string | null; nif: string | null; city: string | null;
   plan: "free" | "pro"; license_status: string; license_expires_at: string | null; suspended_reason: string | null; created_at: string;
+  parent_payments: boolean; max_vehicles: number;
   vehicles: number; students: number; guardians: number; staff: number; trips_7d: number; last_activity: string | null;
   admin: { full_name: string; phone: string | null; email: string } | null;
 };
@@ -56,10 +57,20 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                     <span className="block text-sm text-slate-500">{[c.city, c.phone, `registada a ${fmt(c.created_at)}`].filter(Boolean).join(" · ")}</span>
                   </span>
                   <span className="text-sm text-slate-600">
-                    {c.vehicles} viat. · {c.students} alunos · {c.guardians} pais · {c.trips_7d} viagens/7d · ativa {fmt(c.last_activity)}
+                    {c.vehicles}/{c.max_vehicles} viat. · {c.students} alunos · {c.guardians} pais · {c.trips_7d} viagens/7d · ativa {fmt(c.last_activity)}
                   </span>
                 </summary>
                 <div className="grid gap-6 border-t border-slate-100 p-5 md:grid-cols-3">
+                  <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">
+                    <p className="text-sm">
+                      <strong>Pagamento da mensalidade na app:</strong>{" "}
+                      <span className={c.parent_payments ? "font-semibold text-green-700" : "text-slate-500"}>{c.parent_payments ? "ativo" : "desligado"}</span>
+                    </p>
+                    <ActionForm action={setPayments} submitLabel={c.parent_payments ? "Desativar" : "Ativar"} variant={c.parent_payments ? "primary" : "brand"}>
+                      <input type="hidden" name="company_id" value={c.id} />
+                      <input type="hidden" name="on" value={String(!c.parent_payments)} />
+                    </ActionForm>
+                  </div>
                   <div className="space-y-1 text-sm">
                     <h3 className="font-semibold text-ink-900">Contacto</h3>
                     <p>{c.admin?.full_name ?? "—"} (administrador)</p>
@@ -78,7 +89,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                       <label className={labelClass}>Plano
                         <select name="plan" defaultValue={c.plan} className={inputClass}>
                           <option value="free">Gratuito (1 viatura, 15 alunos)</option>
-                          <option value="pro">Pro (sem limites)</option>
+                          <option value="pro">Pro (até 10 viaturas)</option>
                         </select>
                       </label>
                       <label className={labelClass}>Pro pago até

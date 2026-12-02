@@ -30,3 +30,15 @@ export async function setPlan(_prev: ActionState, formData: FormData): Promise<A
   revalidatePath("/plataforma", "layout");
   return { ok: plan === "pro" ? "Plano Pro ativado." : "Passou para o plano gratuito." };
 }
+
+export async function setPayments(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requirePlatformAdmin();
+  const on = formData.get("on") === "true";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("platform_set_feature", {
+    p_company_id: String(formData.get("company_id")), p_feature_key: "parent_payments", p_on: on,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma", "layout");
+  return { ok: on ? "Pagamentos na app ativados." : "Pagamentos na app desativados." };
+}
