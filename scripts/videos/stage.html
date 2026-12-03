@@ -61,6 +61,32 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .center .cta { margin-top: 44px; font-size: 34px; font-weight: 700; color: var(--navy2); background: var(--gold); border-radius: 999px; padding: 18px 40px; }
 /* WhatsApp */
 .wa { position: absolute; inset: 0; background: #ece5dd; }
+/* Notificação no ecrã (desce do topo do telemóvel) */
+.push { position: absolute; left: 10px; right: 10px; top: 50px; z-index: 5; border-radius: 22px; background: rgba(250,251,253,.97);
+        box-shadow: 0 14px 34px rgba(0,0,0,.28); padding: 14px 16px; display: flex; gap: 12px; color: #111; opacity: 0; }
+.push .ic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #fff; padding: 3px; box-shadow: 0 0 0 1px #e4e8ef; }
+.push .ic img { width: 100%; height: 100%; object-fit: contain; }
+.push .app { font-size: 13px; color: #6b7686; display: flex; justify-content: space-between; }
+.push b { display: block; font-size: 17px; margin-top: 2px; }
+.push span { display: block; font-size: 16px; color: #333; line-height: 1.3; margin-top: 2px; }
+/* ---------- Formato vertical (1080×1920) ---------- */
+html, body { width: 1080px; height: 1920px; }
+#bg { background: radial-gradient(900px 900px at 90% 20%, #24467c 0%, transparent 60%), radial-gradient(800px 800px at 0% 95%, #213d6b 0%, transparent 60%),
+      linear-gradient(160deg, var(--navy) 0%, var(--navy2) 100%); }
+#arc1 { width: 1200px; height: 1200px; right: -640px; top: -520px; }
+#arc2 { left: -560px; bottom: -520px; }
+#brand { left: 60px; top: 64px; } #brand .tile { width: 64px; height: 64px; } #brand .word { height: 38px; }
+#chapter { right: 60px; top: 74px; font-size: 26px; }
+#progress { height: 10px; }
+.text, .desk .text { left: 64px; top: 196px; width: 952px; }
+.title, .desk .title { font-size: 70px; line-height: 1.06; margin-bottom: 26px; }
+.line, .desk .line { font-size: 38px; line-height: 1.3; margin-bottom: 14px; }
+.line::before { width: 14px; height: 14px; border-radius: 7px; margin-top: 19px; }
+.center { padding: 0 70px; }
+.center .big { width: 300px; height: 300px; border-radius: 70px; }
+.center h1 { font-size: 92px; max-width: 940px; }
+.center p { font-size: 44px; max-width: 900px; }
+.center .cta { font-size: 38px; margin-top: 56px; }
 .wa .head { height: 76px; background: #075e54; color: #fff; display: flex; align-items: flex-end; gap: 14px; padding: 0 18px 16px; font-size: 21px; font-weight: 600; }
 .wa .head .av { width: 44px; height: 44px; border-radius: 22px; background: #fff; padding: 4px; }
 .wa .head .av img { width: 100%; height: 100%; object-fit: contain; }
@@ -119,7 +145,15 @@ function init(scenes, manifest) {
     if (s.tip) { const tp = el("div", "tip", s.tip); text.appendChild(tp); s.parts.push(tp); }
     const kind = s.type === "desktop" ? "laptop" : "phone";
     const d = buildDevice(s, kind); s.device = d; root.appendChild(d.dev);
-    if (kind === "phone") { d.dev.style.left = "1180px"; d.dev.style.top = "120px"; } else { d.dev.style.left = "650px"; d.dev.style.top = "190px"; }
+    d.dev.style.transformOrigin = "0 0";
+    if (kind === "phone") { d.base = 1.3; d.dev.style.left = Math.round((1080 - 420 * d.base) / 2) + "px"; d.dev.style.top = "650px"; }
+    else { d.base = 0.86; d.dev.style.left = Math.round((1080 - 1200 * d.base) / 2) + "px"; d.dev.style.top = "800px"; }
+    if (s.push && kind === "phone") {
+      s.push = s.push.map((n) => {
+        const b = el("div", "push", `<div class="ic"><img src="logo-icon.png"></div><div style="flex:1"><div class="app"><span>KANDO KIDS</span><span>agora</span></div><b>${n.title}</b><span>${n.body}</span></div>`);
+        d.screen.appendChild(b); return { ...n, el: b };
+      });
+    }
     const W = kind === "phone" ? 390 : 1200;
     s.frames = (s.frames || []).map((f) => {
       if (f.whatsapp) {
@@ -156,7 +190,11 @@ function render(t) {
     // Texto: entra em sequência
     s.parts.forEach((p, i) => { const k = ease((u - 0.25 - i * 0.45) / 0.6); p.style.opacity = k; p.style.transform = `translateY(${(1 - k) * 26}px)`; });
     if (!s.device) continue;
-    const dk = ease((u - 0.1) / 0.8); s.device.dev.style.transform = `translateY(${(1 - dk) * 60}px)`;
+    const dk = ease((u - 0.1) / 0.8); s.device.dev.style.transform = `translateY(${(1 - dk) * 60}px) scale(${s.device.base})`;
+    for (const n of s.push || []) { // notificação: desce, fica ~2,6 s e sobe
+      const a = ease((u - n.at) / 0.45), b = ease((u - n.at - (n.hold || 2.6)) / 0.4), k = a * (1 - b);
+      n.el.style.opacity = k; n.el.style.transform = `translateY(${(k - 1) * 90}px)`;
+    }
     // Imagens: troca suave entre momentos
     let active = 0; s.frames.forEach((f, i) => { if (u >= (f.at || 0)) active = i; });
     s.frames.forEach((f, i) => {

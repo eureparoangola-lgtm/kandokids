@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Regular.otf"); font-weight: 400; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf"); font-weight: 600; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Bold.otf"); font-weight: 700; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"); font-weight: 800; }
+:root { --navy: #1a3157; --navy2: #0f2140; --gold: #cd9c44; --gold2: #e2bd72; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: Inter, sans-serif; color: #fff;
+  background: radial-gradient(900px 900px at 90% 15%, #24467c 0%, transparent 60%), radial-gradient(800px 800px at 0% 95%, #213d6b 0%, transparent 60%), linear-gradient(160deg, var(--navy), var(--navy2)); }
+.arc { position: absolute; width: 1200px; height: 1200px; right: -640px; top: -520px; border-radius: 50%; border: 3px solid rgba(205,156,68,.18); }
+#brand { position: absolute; left: 60px; top: 60px; display: flex; align-items: center; gap: 16px; }
+#brand .tile { width: 64px; height: 64px; border-radius: 16px; background: #fff; padding: 6px; } #brand .tile img, .tile img { width: 100%; height: 100%; object-fit: contain; }
+#brand .word { height: 38px; }
+.chip { position: absolute; right: 60px; top: 72px; padding: 10px 22px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); font-size: 26px; font-weight: 600; color: var(--gold2); }
+.text { position: absolute; left: 64px; top: 180px; width: 952px; }
+.num { display: inline-grid; place-items: center; width: 74px; height: 74px; border-radius: 37px; background: var(--gold); color: var(--navy2); font-size: 40px; font-weight: 800; margin-bottom: 20px; }
+h1 { font-size: 66px; font-weight: 800; letter-spacing: -1px; line-height: 1.06; margin-bottom: 20px; }
+.line { font-size: 36px; line-height: 1.32; color: #dbe4f3; margin-bottom: 12px; display: flex; gap: 16px; }
+.line::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 7px; background: var(--gold); margin-top: 17px; }
+.line b { color: #fff; }
+/* Telemóvel */
+.phone { position: absolute; width: 420px; height: 920px; border-radius: 62px; background: #0b1424; padding: 15px; transform-origin: 0 0;
+  box-shadow: 0 40px 90px rgba(0,0,0,.45), inset 0 0 0 2px #2b3b58; }
+.screen { position: relative; width: 390px; height: 890px; border-radius: 48px; overflow: hidden; background: #f4f6fa; color: #111; }
+.notch { position: absolute; left: 50%; top: 10px; width: 120px; height: 32px; margin-left: -60px; border-radius: 20px; background: #0b1424; z-index: 20; }
+.status { position: absolute; left: 0; right: 0; top: 0; height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font-size: 16px; font-weight: 600; z-index: 10; }
+.status.and { height: 30px; padding: 0 18px; font-size: 13px; }
+.page { position: absolute; left: 0; right: 0; overflow: hidden; }
+.page img { width: 390px; display: block; }
+.dim { position: absolute; inset: 0; background: rgba(0,0,0,.38); z-index: 11; }
+/* Safari */
+.sbottom { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; background: rgba(246,246,248,.97); border-top: 1px solid #ddd; z-index: 9; }
+.pill { margin: 10px 14px 0; height: 44px; border-radius: 13px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.12); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 16px; color: #222; }
+.icons { display: flex; justify-content: space-around; align-items: center; height: 56px; color: #0a7aff; }
+.icons svg { width: 26px; height: 26px; }
+/* Chrome */
+.ctop { position: absolute; left: 0; right: 0; top: 30px; height: 60px; background: #fff; border-bottom: 1px solid #e3e3e3; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; z-index: 9; }
+.ctop .url { flex: 1; height: 40px; border-radius: 20px; background: #eef1f6; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 16px; color: #333; }
+.ctop .url svg { width: 18px; height: 18px; flex: none; }
+.ctop .dots { width: 40px; height: 40px; display: grid; place-items: center; font-size: 26px; color: #444; font-weight: 700; }
+/* Folhas e menus */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #f2f2f7; border-radius: 16px 16px 0 0; z-index: 12; padding: 14px 14px 34px; }
+.sheet .head { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.sheet .head .tile, .mini { width: 46px; height: 46px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px #e4e4ea; padding: 3px; flex: none; }
+.sheet .head b { font-size: 16px; display: block; } .sheet .head small { font-size: 13px; color: #888; }
+.group { background: #fff; border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 0 16px; font-size: 16.5px; border-bottom: 1px solid #ececf0; position: relative; }
+.row:last-child { border-bottom: 0; }
+.row svg { width: 22px; height: 22px; color: #333; }
+.menu { position: absolute; right: 8px; top: 36px; width: 300px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 12; padding: 8px 0; }
+.menu .row { border: 0; height: 48px; justify-content: flex-start; gap: 16px; font-size: 16px; }
+.menu .sep { height: 1px; background: #e8e8e8; margin: 6px 0; }
+.dialog { position: absolute; left: 34px; right: 34px; top: 300px; background: #fff; border-radius: 26px; z-index: 12; padding: 26px 24px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.dialog h3 { font-size: 21px; font-weight: 600; margin-bottom: 18px; }
+.dialog .app { display: flex; gap: 14px; align-items: center; margin-bottom: 22px; } .dialog .app b { font-size: 17px; display: block; } .dialog .app small { color: #666; font-size: 14px; }
+.btns { display: flex; justify-content: flex-end; gap: 10px; }
+.btns span { padding: 12px 20px; border-radius: 22px; font-size: 16px; font-weight: 600; color: #0b57d0; position: relative; }
+.btns span.fill { background: #0b57d0; color: #fff; }
+.alert { position: absolute; left: 50px; right: 50px; top: 300px; background: rgba(242,242,247,.98); border-radius: 16px; z-index: 12; text-align: center; overflow: hidden; }
+.alert .t { padding: 20px 18px 16px; font-size: 17px; font-weight: 600; line-height: 1.3; } .alert .t small { display: block; font-weight: 400; font-size: 14px; margin-top: 6px; color: #333; }
+.alert .b { display: flex; border-top: 1px solid #ccc; } .alert .b span { flex: 1; height: 48px; display: grid; place-items: center; font-size: 17px; color: #0a7aff; position: relative; }
+.alert .b span + span { border-left: 1px solid #ccc; font-weight: 600; }
+.addnav { display: flex; justify-content: space-between; align-items: center; height: 54px; font-size: 16.5px; } .addnav span { color: #0a7aff; position: relative; padding: 6px; } .addnav b { font-size: 16.5px; }
+/* Ecrã principal */
+.home { position: absolute; inset: 0; background: linear-gradient(170deg, #5d7fb6, #233f6e 60%, #142a4d); padding: 80px 22px 0; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 26px; justify-items: center; }
+.app { text-align: center; color: #fff; font-size: 12.5px; position: relative; }
+.app i { display: block; width: 64px; height: 64px; border-radius: 16px; margin-bottom: 6px; background: rgba(255,255,255,.22); }
+.app .kk { width: 64px; height: 64px; border-radius: 16px; overflow: hidden; margin-bottom: 6px; background: #fff; } .app .kk img { width: 100%; height: 100%; }
+.dock { position: absolute; left: 14px; right: 14px; bottom: 16px; height: 96px; border-radius: 32px; background: rgba(255,255,255,.22); display: flex; justify-content: space-around; align-items: center; }
+.dock i { width: 64px; height: 64px; border-radius: 16px; background: rgba(255,255,255,.3); }
+/* Destaque */
+.hl { outline: 4px solid var(--gold); outline-offset: 3px; border-radius: 12px; box-shadow: 0 0 0 9px rgba(205,156,68,.28); z-index: 3; }
+.tap { position: absolute; width: 44px; height: 44px; border-radius: 22px; background: rgba(205,156,68,.55); border: 3px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 30; pointer-events: none; }
+.group .hl { outline-offset: -4px; box-shadow: inset 0 0 0 999px rgba(205,156,68,.12); }
+/* Resumo */
+.sum { position: absolute; left: 60px; right: 60px; top: 280px; display: grid; gap: 16px; }
+.sum .r { display: flex; gap: 26px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 28px; padding: 14px 26px 14px 18px; height: 236px; }
+.sum .thumb { position: relative; width: 93px; height: 203px; flex: none; }
+.sum .n { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 30px; background: var(--gold); color: var(--navy2); font-size: 32px; font-weight: 800; }
+.sum .t b { display: block; font-size: 36px; font-weight: 800; margin-bottom: 6px; } .sum .t span { font-size: 27px; color: #dbe4f3; line-height: 1.3; } .sum .t span b { display: inline; font-size: inherit; color: #fff; }
+.foot { position: absolute; left: 0; right: 0; bottom: 44px; text-align: center; font-size: 30px; color: #cfd9ea; } .foot b { color: var(--gold2); }
+</style>
+</head>
+<body>
+<script>
+const I = {
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="#b9c3d0" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6zM12 6v14.5"/></svg>',
+  tabs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="13" height="13" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h11"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
+  glasses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14h4"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="#5f6368" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  phoneAdd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg>',
+  tab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>',
+  hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+const URL_TXT = "kandokids.vercel.app";
+const BOX = __BOXES__;
+const iosStatus = (dark) => `<div class="status" style="color:${dark ? "#fff" : "#111"}"><span>9:41</span><span>▮▮▮ ◔ ▭</span></div>`;
+const andStatus = (dark) => `<div class="status and" style="color:${dark ? "#fff" : "#222"};background:${dark ? "transparent" : "#fff"}"><span>9:41</span><span>▾ ◢ ▮</span></div>`;
+const tap = (x, y) => `<div class="tap" style="left:${x - 27}px;top:${y - 27}px"></div>`;
+const safari = (hlShare) => `<div class="sbottom"><div class="pill"><span>aA</span><span>${URL_TXT}</span><span>↻</span></div>
+  <div class="icons"><span>${I.back}</span><span>${I.fwd}</span><span class="${hlShare ? "hl" : ""}" style="padding:6px;display:grid">${I.share}</span><span>${I.book}</span><span>${I.tabs}</span></div></div>`;
+const chrome = (hlDots) => `<div class="ctop"><div class="url">${I.lock}<span>${URL_TXT}/app</span></div><div class="dots ${hlDots ? "hl" : ""}">⋮</div></div>`;
+const page = (img, top, h) => `<div class="page" style="top:${top}px;height:${h}px"><img src="shots/${img}"></div>`;
+
+// Cada passo: { title, lines, screen() → HTML do ecrã 390×890 }
+const STEPS = {
+  ios: [
+    { title: "Abra no Safari", lines: ["Abra <b>kandokids.vercel.app/app</b> no Safari", "Toque em <b>Partilhar</b> (o quadrado com a seta). Não vê? Toque primeiro em <b>•••</b>"],
+      screen: () => iosStatus() + page("login.png", 47, 715) + safari(true) },
+    { title: "Adicionar ao ecrã principal", lines: ["Deslize a lista para cima e toque em <b>Adicionar ao ecrã principal</b>"],
+      screen: () => iosStatus() + page("login.png", 47, 715) + safari(false) + `<div class="dim"></div><div class="sheet">
+        <div class="head"><div class="tile"><img src="icon.png"></div><div><b>Kando Kids</b><small>${URL_TXT}</small></div></div>
+        <div class="group"><div class="row">Copiar ${I.copy}</div><div class="row">Adicionar à lista de leitura ${I.glasses}</div><div class="row">Adicionar aos favoritos ${I.star}</div></div>
+        <div class="group"><div class="row hl" style="border-radius:12px">Adicionar ao ecrã principal ${I.plus}</div><div class="row">Marcar ${I.book}</div></div>
+        <div class="group"><div class="row">Imprimir ${I.copy}</div></div></div>` },
+    { title: "Toque em Adicionar", lines: ["O nome já vem escrito: <b>Kando Kids</b>", "Toque em <b>Adicionar</b>, no canto de cima"],
+      screen: () => iosStatus() + `<div class="sheet" style="top:56px;padding-top:4px">
+        <div class="addnav"><span>Cancelar</span><b>Adicionar ao ecrã principal</b><span class="hl" style="font-weight:600">Adicionar</span></div>
+        <div class="group" style="display:flex;gap:14px;align-items:center;padding:14px;margin-top:10px"><div class="mini" style="width:64px;height:64px;border-radius:15px"><img src="icon.png" style="width:100%;height:100%"></div>
+          <div style="flex:1"><div style="font-size:17px;border-bottom:1px solid #e5e5ea;padding-bottom:10px">Kando Kids</div><div style="font-size:14px;color:#888;padding-top:10px">https://${URL_TXT}/app/</div></div></div>
+        <p style="font-size:13.5px;color:#6d6d72;padding:4px 14px;line-height:1.4">Será adicionado um ícone ao ecrã principal para poder aceder rapidamente a este site.</p></div>` },
+    { title: "Abra pelo ícone", lines: ["A Kando Kids fica no ecrã principal, como uma app", "<b>Abra sempre por aqui</b> — é assim que as notificações funcionam no iPhone"],
+      screen: () => `<div class="home">${iosStatus(true)}<div class="grid">${homeGrid()}</div><div class="dock"><i></i><i></i><i></i><i></i></div></div>` },
+    { title: "Ative as notificações", lines: ["Entre na sua conta e toque em <b>Ativar notificações</b>"],
+      screen: () => iosStatus() + page("home.png", 47, 843) + hlBox(47) },
+    { title: "Toque em Permitir", lines: ["Pronto! Os avisos da viatura aparecem <b>no ecrã do telemóvel</b>, mesmo com a app fechada"],
+      screen: () => iosStatus() + page("home.png", 47, 843) + `<div class="dim"></div><div class="alert"><div class="t">“Kando Kids” gostaria de enviar notificações<small>As notificações podem incluir alertas, sons e emblemas.</small></div>
+        <div class="b"><span>Não permitir</span><span class="hl" style="border-radius:0 0 14px 0">Permitir</span></div></div>` },
+  ],
+  android: [
+    { title: "Abra no Chrome", lines: ["Abra <b>kandokids.vercel.app/app</b> no Chrome", "Toque nos <b>três pontos ⋮</b>, no canto de cima"],
+      screen: () => andStatus() + chrome(true) + page("login.png", 90, 800) },
+    { title: "Instalar a app", lines: ["Toque em <b>Adicionar ao ecrã principal</b>", "Em alguns telemóveis aparece <b>Instalar app</b>"],
+      screen: () => andStatus() + chrome(false) + page("login.png", 90, 800) + `<div class="dim" style="background:rgba(0,0,0,.12)"></div><div class="menu">
+        <div class="row">${I.tab} Novo separador</div><div class="row">${I.hist} Histórico</div><div class="row">${I.dl} Transferências</div><div class="row">${I.star} Marcadores</div><div class="sep"></div>
+        <div class="row hl" style="margin:0 6px;border-radius:10px">${I.phoneAdd} Adicionar ao ecrã principal</div><div class="row">${I.gear} Definições</div></div>` },
+    { title: "Toque em Instalar", lines: ["Confirme: <b>Instalar</b>", "A Kando Kids fica no ecrã principal e na lista de apps"],
+      screen: () => andStatus() + chrome(false) + page("login.png", 90, 800) + `<div class="dim"></div><div class="dialog"><h3>Instalar app</h3>
+        <div class="app" style="color:#111;text-align:left"><div class="mini" style="width:52px;height:52px"><img src="icon.png" style="width:100%;height:100%"></div><div><b>Kando Kids</b><small>${URL_TXT}</small></div></div>
+        <div class="btns"><span>Cancelar</span><span class="fill hl" style="border-radius:22px">Instalar</span></div></div>` },
+    { title: "Abra pelo ícone", lines: ["A Kando Kids abre em ecrã inteiro, como uma app"],
+      screen: () => `<div class="home">${andStatus(true)}<div class="grid">${homeGrid()}</div><div class="dock"><i></i><i></i><i></i><i></i></div></div>` },
+    { title: "Ative as notificações", lines: ["Entre na sua conta e toque em <b>Ativar notificações</b>"],
+      screen: () => andStatus() + page("home.png", 30, 860) + hlBox(30) },
+    { title: "Toque em Permitir", lines: ["Pronto! Os avisos da viatura aparecem <b>no ecrã do telemóvel</b>, mesmo com a app fechada"],
+      screen: () => andStatus() + page("home.png", 30, 860) + `<div class="dim"></div><div class="dialog" style="top:310px;text-align:center">
+        <div style="font-size:30px;color:#0b57d0;margin-bottom:10px">🔔︎</div><h3 style="font-size:20px">Permitir que a <b>Kando Kids</b> lhe envie notificações?</h3>
+        <div style="display:grid;gap:8px"><span class="hl" style="display:block;padding:13px;border-radius:22px;background:#0b57d0;color:#fff;font-weight:600">Permitir</span>
+        <span style="display:block;padding:13px;border-radius:22px;background:#e8eefa;color:#0b57d0;font-weight:600">Não permitir</span></div></div>` },
+  ],
+};
+const BOX_HOME = { x: 0, y: 0 };
+function homeGrid() {
+  const names = ["Calendário", "Fotos", "Câmara", "Relógio", "Mapas", "Tempo", "Notas", "Definições", "Calculadora", "Contactos", "", ""];
+  return names.map((n, i) => i === 9 ? `<div class="app"><div class="kk hl" style="border-radius:16px"><img src="icon.png"></div>Kando Kids</div>`
+    : `<div class="app"><i></i>${n}</div>`).join("");
+}
+function hlBox(top) { const [x, y, w, h] = BOX.pushBtn; return `<div class="hl" style="position:absolute;left:${x}px;top:${top + y}px;width:${w}px;height:${h}px;border-radius:12px;z-index:5"></div>`; }
+
+function placeTaps() {
+  for (const sc of document.querySelectorAll(".screen")) {
+    const hl = [...sc.querySelectorAll(".hl")].pop(); if (!hl) continue;
+    const r = sc.getBoundingClientRect(), b = hl.getBoundingClientRect(), k = r.width / 390;
+    const t = document.createElement("div"); t.className = "tap";
+    const x = (b.right - r.left) / k - 10, y = (b.bottom - r.top) / k - 4;
+    Object.assign(t.style, { left: (x - 22) + "px", top: (y - 22) + "px" }); sc.appendChild(t);
+  }
+}
+function phone(content, left, top, scale) {
+  return `<div class="phone" style="left:${left}px;top:${top}px;transform:scale(${scale})"><div class="notch"></div><div class="screen">${content}</div></div>`;
+}
+const LABEL = { ios: "iPhone", android: "Android" };
+
+function step(platform, i) {
+  const s = STEPS[platform][i], n = STEPS[platform].length;
+  // posição do ícone Kando Kids na grelha (4 colunas, 2.ª coluna da 3.ª linha)
+  BOX_HOME.x = 22 + (346 / 4) * 1.5; BOX_HOME.y = 80 + 2 * (64 + 6 + 16 + 26) + 32 + (platform === "android" ? 0 : 0);
+  document.body.innerHTML = `<div class="arc"></div><div id="brand"><div class="tile"><img src="icon.png"></div><img class="word" src="wordmark-light.png"></div>
+    <div class="chip">${LABEL[platform]} · Passo ${i + 1} de ${n}</div>
+    <div class="text"><div class="num">${i + 1}</div><h1>${s.title}</h1>${s.lines.map((l) => `<div class="line"><span>${l}</span></div>`).join("")}</div>
+    ${phone(s.screen(), (1080 - 420 * 1.42) / 2, 600, 1.42)}`;
+  placeTaps();
+}
+function summary(platform) {
+  const steps = STEPS[platform];
+  BOX_HOME.x = 22 + (346 / 4) * 1.5; BOX_HOME.y = 80 + 2 * (64 + 6 + 16 + 26) + 32;
+  document.body.innerHTML = `<div class="arc"></div><div id="brand"><div class="tile"><img src="icon.png"></div><img class="word" src="wordmark-light.png"></div>
+    <div class="text" style="top:170px"><h1 style="font-size:60px">Instalar no ${LABEL[platform]}</h1></div>
+    <div class="sum">${steps.map((s, i) => `<div class="r"><div class="thumb">${phone(s.screen(), 0, 0, 0.22)}</div><div class="n">${i + 1}</div>
+      <div class="t"><b>${s.title}</b><span>${s.lines[0]}</span></div></div>`).join("")}</div>
+    <div class="foot">Dúvidas? Fale com a sua <b>empresa de transporte</b>.</div>`;
+  placeTaps();
+}
+</script>
+</body>
+</html>

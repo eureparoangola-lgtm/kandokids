@@ -9,7 +9,7 @@ const FPS = 30;
 (async () => {
   const scenes = (which === "empresa" ? company : parents).map((s) => ({ ...s }));
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   await page.goto("file://" + path.join(__dirname, "stage.html"));
   const total = await page.evaluate(([s, m]) => init(s, m), [scenes, manifest]);
   await page.evaluate(() => document.fonts.ready);

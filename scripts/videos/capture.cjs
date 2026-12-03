@@ -29,7 +29,9 @@ async function step(name, fn) { try { await fn(); } catch (e) { console.log("✗
   const browser = await chromium.launch();
   const desktop = () => browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: "pt-PT" });
   const phone = (geo) => browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-    locale: "pt-PT", ...(geo ? { geolocation: geo, permissions: ["geolocation"] } : {}) });
+    locale: "pt-PT", ...(geo ? { geolocation: geo, permissions: ["geolocation"] } : {}) })
+    // O Chromium sem ecrã diz sempre "notificações bloqueadas": esconde o cartão de ativação nos vídeos.
+    .then(async (ctx) => { await ctx.addInitScript(() => { delete window.PushManager; }); return ctx; });
   const webLogin = async (p, email) => { await p.goto(`${WEB}/login`); await p.getByLabel("Email").fill(email); await p.getByLabel("Palavra-passe").fill("kandokids123");
     await p.getByRole("button", { name: "Entrar" }).click(); await p.getByRole("heading", { level: 1 }).waitFor(); };
   const appLogin = async (p, email) => { await p.goto(`${APP}/`); await p.getByLabel("Email").fill(email); await p.getByLabel("Palavra-passe").fill("kandokids123");

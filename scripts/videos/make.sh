@@ -17,5 +17,5 @@ for v in m.values():
         v["top"] = "#%02x%02x%02x" % Image.open("shots/" + v["file"]).convert("RGB").getpixel((10, 4))
 json.dump(m, open("shots/manifest.json", "w"), indent=1)
 PY
-node render.cjs empresa "$OUT/KandoKids-Empresas.mp4"
-node render.cjs pais "$OUT/KandoKids-Pais.mp4"
+node render.cjs empresa "$OUT/KandoKids-Empresas-vertical.mp4"
+node render.cjs pais "$OUT/KandoKids-Pais-vertical.mp4"
