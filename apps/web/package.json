@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "build:with-app": "pnpm --filter @kandokids/mobile exec expo export --platform web --output-dir dist-app && rm -rf public/app && mkdir -p public && cp -r ../mobile/dist-app public/app && next build"
+    "build:with-app": "pnpm --filter @kandokids/mobile exec expo export --platform web --output-dir dist-app && node ../mobile/scripts/pwa.mjs ../mobile/dist-app && rm -rf public/app && mkdir -p public && cp -r ../mobile/dist-app public/app && next build"
   },
   "dependencies": {
     "@kandokids/shared": "workspace:*",
@@ -17,16 +17,18 @@
     "next": "16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "read-excel-file": "^9.3.20"
+    "read-excel-file": "^9.3.20",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@kandokids/mobile": "workspace:*",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "tailwindcss": "4.3.5",
-    "typescript": "^5.9.3",
-    "@kandokids/mobile": "workspace:*"
+    "typescript": "^5.9.3"
   }
 }

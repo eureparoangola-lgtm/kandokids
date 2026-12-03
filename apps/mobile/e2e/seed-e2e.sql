@@ -33,3 +33,7 @@ insert into public.route_stops (route_id, student_id, position) values
   ('55555555-2222-0000-0000-000000000001', '44444444-2222-0000-0000-000000000001', 1);
 update public.companies set license_expires_at = public.luanda_today() - 1 where id = '22222222-2222-2222-2222-222222222222';
 select public.notify_pro_expiring();
+
+-- Notificações push configuradas (chaves de teste) para mostrar o convite "Receba avisos no telemóvel"
+select public.platform_configure_push('BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', 'test-private', 'mailto:teste@kandokids.local', 'http://localhost:3000/api/push/send')
+from (select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true)) x;

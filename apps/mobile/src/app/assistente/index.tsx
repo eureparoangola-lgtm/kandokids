@@ -3,6 +3,7 @@ import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Pressable, Text, View } from "react-native";
+import { PushCard } from "@/components/push-card";
 import { Badge, Banner, Button, Card, Icon, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, space } from "@/lib/theme";
@@ -39,6 +40,7 @@ export default function CrewHome() {
       />
       <Title>Bom dia, {profile?.full_name.split(" ")[0]}</Title>
       <Muted>As suas viagens de hoje.</Muted>
+      <PushCard audience="crew" />
       {suspended && <Banner>A conta da empresa está suspensa pela Kandokids. Não é possível iniciar viagens. Fale com o administrador da empresa.</Banner>}
       {error && <Banner>{error}</Banner>}
       {loading && !data && <Loading />}

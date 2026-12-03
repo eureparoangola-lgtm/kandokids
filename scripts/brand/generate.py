@@ -82,6 +82,14 @@ outputs[mob / "logo-icon.png"] = square(icon, 256, 1.0)
 outputs[mob / "wordmark.png"] = outputs[web / "public" / "brand" / "wordmark.png"]
 outputs[mob / "wordmark-light.png"] = outputs[web / "public" / "brand" / "wordmark-light.png"]
 
+# --- App web instalável (PWA) ---
+pub = ROOT / "apps" / "mobile" / "public"
+outputs[pub / "pwa-192.png"] = square(icon, 192, 0.86, (255, 255, 255, 255))
+outputs[pub / "pwa-512.png"] = square(icon, 512, 0.86, (255, 255, 255, 255))
+outputs[pub / "pwa-maskable-512.png"] = square(icon, 512, 0.62, (255, 255, 255, 255))  # zona segura do Android
+outputs[pub / "apple-touch-icon.png"] = square(icon, 180, 0.8, (255, 255, 255, 255))
+outputs[pub / "badge-96.png"] = outputs[mob / "android-icon-monochrome.png"].resize((96, 96), Image.LANCZOS)
+
 for path, img in outputs.items():
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, optimize=True)

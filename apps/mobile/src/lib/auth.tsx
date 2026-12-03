@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import type { AppRole } from "@kandokids/shared";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { disablePush, syncPush } from "./push";
 import { supabase } from "./supabase";
 
 export interface Profile {
@@ -53,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (request !== latestRequest.current) return;
     setProfile(data as Profile | null);
     setLoading(false);
+    syncPush();
   }
 
   useEffect(() => {
@@ -76,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    await disablePush();
     await supabase.auth.signOut();
   }
 

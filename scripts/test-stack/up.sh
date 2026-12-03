@@ -44,6 +44,10 @@ docker run -d --name kk-rest --network host \
   -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$SECRET" -e PGRST_SERVER_PORT=3001 \
   -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions "$POSTGREST_IMAGE" >/dev/null
 
+echo "→ net-relay (pg_net simulado)" >&2
+pkill -f scripts/test-stack/net-relay.mjs 2>/dev/null || true
+KK_DB="$DB" nohup node scripts/test-stack/net-relay.mjs > "$LOGS/net-relay.log" 2>&1 &
+
 echo "→ gateway :54321" >&2
 pkill -f scripts/test-stack/gateway.mjs 2>/dev/null || true
 nohup node scripts/test-stack/gateway.mjs > "$LOGS/gateway.log" 2>&1 &

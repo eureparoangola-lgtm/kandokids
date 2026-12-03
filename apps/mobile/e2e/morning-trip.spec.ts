@@ -3,8 +3,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 // A full morning trip, seen by the vehicle assistant and by a parent at the same time.
 // Demo data: supabase/seed.sql (password kandokids123).
 
-async function openAs(browser: Browser, email: string): Promise<Page> {
-  const context = await browser.newContext();
+async function openAs(browser: Browser, email: string, extra: string[] = [], init?: () => void): Promise<Page> {
+  const context = await browser.newContext({ permissions: ["geolocation", ...extra] });
+  if (init) await context.addInitScript(init);
   const page = await context.newPage();
   await page.goto("/");
   await page.getByLabel("Email").fill(email);
@@ -193,4 +194,29 @@ test("company did not renew Pro: parent of a child on a non-main vehicle is told
   await expect(parent.getByLabel("Vai à escola hoje")).toHaveCount(0);
   await parent.goto("/encarregado/notificacoes");
   await expect(parent.getByText("Serviço suspenso pela empresa")).toBeVisible();
+});
+
+test("parent is invited to turn on phone notifications", async ({ browser }) => {
+  // Sem permissão o navegador bloqueia: o cartão explica como desbloquear.
+  const blocked = await openAs(browser, "joana@exemplo.ao");
+  await expect(blocked.getByTestId("push-card")).toContainText("bloqueadas neste navegador");
+  await blocked.context().close();
+
+  // Telemóvel novo (ainda não perguntou): aparece o botão para ativar.
+  // O Chromium sem ecrã responde sempre "denied", por isso simulamos o estado inicial de um telemóvel.
+  const parent = await openAs(browser, "joana@exemplo.ao", ["notifications"], () =>
+    Object.defineProperty(Notification, "permission", { get: () => "default" }));
+  const card = parent.getByTestId("push-card");
+  await expect(card).toContainText("Receba avisos no telemóvel");
+  await expect(card.getByRole("button", { name: "Ativar notificações" })).toBeVisible();
+});
+
+test("the app is installable: manifest and service worker", async ({ request }) => {
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.name).toBe("Kando Kids");
+  expect(manifest.display).toBe("standalone");
+  const sw = await request.get("/sw.js");
+  expect(await sw.text()).toContain("showNotification");
+  const html = await (await request.get("/")).text();
+  expect(html).toContain('rel="manifest"');
 });

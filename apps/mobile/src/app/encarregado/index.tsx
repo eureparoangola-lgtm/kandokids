@@ -1,6 +1,7 @@
 import { BOARDING_STATUS_LABELS } from "@kandokids/shared";
 import { Stack, router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
+import { PushCard } from "@/components/push-card";
 import { Badge, Banner, Button, Card, Icon, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { blockedMessage, currentTrip, statusSentence } from "@/lib/child";
@@ -28,6 +29,7 @@ export default function GuardianHome() {
       <Title>Olá, {profile?.full_name.split(" ")[0]} 👋</Title>
       <Muted>Acompanhe aqui as viagens dos seus filhos.</Muted>
 
+      <PushCard audience="guardian" />
       {error && <Banner>{error}</Banner>}
       {loading && !data && <Loading />}
       {data && data.length === 0 && (

@@ -852,5 +852,67 @@ do $$ begin
   perform public._ok('Uma renovação com o Pro ainda ativo não volta a prolongar');
 end $$;
 
+-- -----------------------------------------------------------------------------
+\echo '25. Notificações no ecrã do telemóvel (Web Push)'
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+do $$ begin
+  perform public._expect_error($q$select public.platform_configure_push('pub', 'priv', 'mailto:x@y.ao', 'https://site/api/push/send')$q$, '%Sem permissão%');
+  perform public._ok('Só a Kandokids configura as chaves');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_configure_push('BPUBLICKEY', 'PRIVATEKEY', 'mailto:suporte@kandokids.ao', 'https://kandokids.vercel.app/api/push/send');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+do $$ begin
+  assert public.get_push_public_key() = 'BPUBLICKEY', 'A chave pública é pública';
+  perform public._expect_error('select * from public.push_config', '%permission denied%');
+  perform public._ok('Chave pública acessível; chave privada fechada');
+end $$;
+reset role;
+
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/joana-telemovel', 'P256DH', 'AUTH', 'Android Chrome');
+reset role;
+select set_config('request.jwt.claim.sub', :'paulo', false); set role authenticated;
+do $$ begin
+  assert (select count(*) from public.push_subscriptions) = 0, 'Paulo não vê os dispositivos da Joana';
+  perform public._expect_error($q$select public.save_push_subscription('javascript:alert(1)', 'a', 'b')$q$, '%inválida%');
+end $$;
+reset role;
+
+-- A assistente responde à Joana → push para o telemóvel da Joana
+delete from net._requests;
+select set_config('request.jwt.claim.sub', :'teresa', false); set role authenticated;
+insert into public.messages (conversation_id, sender_id, body)
+select id, auth.uid(), 'Bom dia! Chegamos em 5 minutos.' from public.conversations where student_id = :'ana' limit 1;
+reset role;
+do $$ declare r record; begin
+  select * into r from net._requests order by id desc limit 1;
+  assert r.url = 'https://kandokids.vercel.app/api/push/send';
+  assert r.body -> 'subscriptions' -> 0 ->> 'endpoint' = 'https://fcm.googleapis.com/fcm/send/joana-telemovel';
+  assert r.body -> 'payload' ->> 'title' = 'Mensagem da viatura';
+  assert r.body -> 'payload' ->> 'url' like '/app/conversa/%', r.body -> 'payload' ->> 'url';
+  assert r.body -> 'vapid' ->> 'privateKey' = 'PRIVATEKEY';
+  assert (select count(*) from net._requests) = 1, 'Só a Joana tem dispositivo';
+  perform public._ok('Mensagem da viatura → push para o telemóvel da Joana, que abre a conversa');
+end $$;
+
+do $$ begin
+  assert not public.push_subscription_gone('https://fcm.googleapis.com/fcm/send/joana-telemovel', 'prova-errada');
+  assert public.push_subscription_gone('https://fcm.googleapis.com/fcm/send/joana-telemovel', encode(extensions.digest('PRIVATEKEY', 'sha256'), 'hex'));
+  assert (select count(*) from public.push_subscriptions) = 0;
+  perform public._ok('Dispositivo que deixou de existir é removido (só com a prova certa)');
+end $$;
+select set_config('request.jwt.claim.sub', :'joana', false); set role authenticated;
+select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/joana-2', 'P', 'A');
+select public.remove_push_subscription('https://fcm.googleapis.com/fcm/send/joana-2');
+do $$ begin
+  assert (select count(*) from public.push_subscriptions) = 0;
+  perform public._ok('Ao terminar sessão, o telemóvel deixa de receber notificações');
+end $$;
+reset role;
+
 \echo ''
 \echo 'Todos os testes passaram ✔'

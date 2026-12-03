@@ -4,9 +4,11 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { registerServiceWorker } from "@/lib/push";
 import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync();
+registerServiceWorker();
 
 // Ecrãs acessíveis sem sessão.
 const PUBLIC = new Set(["login", "registo"]);
