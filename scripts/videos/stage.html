@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Regular.otf"); font-weight: 400; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Medium.otf"); font-weight: 500; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf"); font-weight: 600; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-Bold.otf"); font-weight: 700; }
+@font-face { font-family: Inter; src: url("file:///usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"); font-weight: 800; }
+:root { --navy: #1a3157; --navy2: #0f2140; --gold: #cd9c44; --gold2: #e2bd72; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--navy2); font-family: Inter, sans-serif; color: #fff; }
+#bg { position: absolute; inset: 0; background: radial-gradient(1200px 800px at 85% 30%, #24467c 0%, transparent 60%),
+      radial-gradient(900px 700px at 0% 100%, #213d6b 0%, transparent 60%), linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%); }
+#arc1, #arc2 { position: absolute; border-radius: 50%; border: 3px solid rgba(205,156,68,.18); }
+#arc1 { width: 1400px; height: 1400px; right: -500px; top: -560px; }
+#arc2 { width: 900px; height: 900px; left: -420px; bottom: -560px; border-color: rgba(255,255,255,.06); }
+#brand { position: absolute; left: 72px; top: 50px; display: flex; align-items: center; gap: 16px; z-index: 5; }
+#brand .tile { width: 58px; height: 58px; border-radius: 16px; background: #fff; padding: 6px; }
+#brand .tile img { width: 100%; height: 100%; object-fit: contain; }
+#brand .word { height: 34px; }
+#chapter { position: absolute; right: 72px; top: 60px; z-index: 5; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,.08);
+           border: 1px solid rgba(255,255,255,.15); font-size: 22px; font-weight: 600; color: var(--gold2); }
+#progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--gold); z-index: 6; }
+.scene { position: absolute; inset: 0; opacity: 0; }
+.text { position: absolute; left: 110px; top: 250px; width: 640px; }
+.desk .text { width: 520px; }
+.step { display: inline-block; font-size: 22px; font-weight: 700; color: var(--navy2); background: var(--gold); border-radius: 999px; padding: 6px 16px; margin-bottom: 26px; }
+.title { font-size: 62px; line-height: 1.08; font-weight: 800; letter-spacing: -1px; margin-bottom: 30px; }
+.desk .title { font-size: 54px; }
+.line { font-size: 31px; line-height: 1.38; color: #dbe4f3; margin-bottom: 20px; display: flex; gap: 16px; }
+.desk .line { font-size: 28px; }
+.line::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 6px; background: var(--gold); margin-top: 16px; }
+.line b { color: #fff; font-weight: 700; }
+.tip { margin-top: 18px; display: inline-flex; gap: 12px; align-items: center; font-size: 24px; color: var(--navy2); background: #fff; border-radius: 16px; padding: 14px 20px; font-weight: 600; }
+.tip::before { content: "i"; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: var(--gold); color: #fff; font-weight: 800; }
+/* Telemóvel */
+.phone { position: absolute; width: 420px; height: 920px; border-radius: 62px; background: #0b1424; padding: 15px;
+         box-shadow: 0 40px 90px rgba(0,0,0,.45), inset 0 0 0 2px #2b3b58; }
+.phone .sbar { position: absolute; left: 0; right: 0; top: 0; height: 44px; z-index: 3; }
+.phone .screen { position: relative; width: 390px; height: 890px; border-radius: 48px; overflow: hidden; background: #f4f6fa; }
+.phone .notch { position: absolute; left: 50%; top: 10px; width: 120px; height: 32px; margin-left: -60px; border-radius: 20px; background: #0b1424; z-index: 4; }
+.shotimg { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; }
+/* Computador */
+.laptop { position: absolute; width: 1200px; border-radius: 18px; background: #fff; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,.45); }
+.laptop .bar { height: 46px; background: #e9edf3; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.laptop .bar i { width: 14px; height: 14px; border-radius: 7px; display: block; }
+.laptop .url { margin-left: 18px; flex: 1; height: 28px; border-radius: 8px; background: #fff; color: #5b6b82; font-size: 16px; display: flex; align-items: center; padding: 0 14px; }
+.laptop .screen { position: relative; width: 1200px; height: 750px; overflow: hidden; background: #f8fafc; }
+.zoom { position: absolute; inset: 0; transform-origin: 0 0; }
+.hl { position: absolute; border: 5px solid var(--gold); border-radius: 14px; opacity: 0; box-shadow: 0 0 0 9999px rgba(15,33,64,0); pointer-events: none; }
+.ripple { position: absolute; border-radius: 50%; background: rgba(205,156,68,.45); opacity: 0; pointer-events: none; }
+/* Título / fim */
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.center .big { width: 260px; height: 260px; border-radius: 60px; background: #fff; padding: 26px; margin-bottom: 44px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.center .big img { width: 100%; height: 100%; object-fit: contain; }
+.center h1 { font-size: 76px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.1; max-width: 1500px; }
+.center h1 em { font-style: normal; color: var(--gold2); }
+.center p { font-size: 36px; color: #cfd9ea; margin-top: 26px; max-width: 1300px; line-height: 1.35; }
+.center .cta { margin-top: 44px; font-size: 34px; font-weight: 700; color: var(--navy2); background: var(--gold); border-radius: 999px; padding: 18px 40px; }
+/* WhatsApp */
+.wa { position: absolute; inset: 0; background: #ece5dd; }
+.wa .head { height: 76px; background: #075e54; color: #fff; display: flex; align-items: flex-end; gap: 14px; padding: 0 18px 16px; font-size: 21px; font-weight: 600; }
+.wa .head .av { width: 44px; height: 44px; border-radius: 22px; background: #fff; padding: 4px; }
+.wa .head .av img { width: 100%; height: 100%; object-fit: contain; }
+.wa .head small { display: block; font-size: 15px; font-weight: 400; opacity: .8; }
+.wa .bubble { position: absolute; left: 16px; right: 40px; top: 110px; background: #fff; border-radius: 0 16px 16px 16px; padding: 16px 18px 26px;
+              font-size: 19px; line-height: 1.42; color: #111; white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+.wa .bubble a { color: #027eb5; text-decoration: underline; word-break: break-all; }
+.wa .bubble .time { position: absolute; right: 12px; bottom: 6px; font-size: 13px; color: #888; }
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="arc1"></div><div id="arc2"></div>
+<div id="brand"><div class="tile"><img src="logo-icon.png"></div><img class="word" src="wordmark-light.png"></div>
+<div id="chapter"></div>
+<div id="stage"></div>
+<div id="progress"></div>
+<script>
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+let SCENES = [], MANIFEST = {}, TOTAL = 0;
+
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+function buildDevice(scene, kind) {
+  let dev, screen;
+  if (kind === "phone") {
+    dev = el("div", "phone"); dev.appendChild(el("div", "notch")); screen = el("div", "screen"); dev.appendChild(screen);
+    const sbar = el("div", "sbar"); screen.appendChild(sbar); dev.sbar = sbar;
+  } else {
+    dev = el("div", "laptop");
+    const bar = el("div", "bar"); ["#ff5f57", "#febc2e", "#28c840"].forEach((c) => { const i = el("i"); i.style.background = c; bar.appendChild(i); });
+    bar.appendChild(el("div", "url", scene.url || "kandokids.vercel.app/painel")); dev.appendChild(bar);
+    screen = el("div", "screen"); dev.appendChild(screen);
+  }
+  const zoom = el("div", "zoom"); if (kind === "phone") zoom.style.top = "44px"; screen.appendChild(zoom);
+  return { dev, screen, zoom };
+}
+
+function init(scenes, manifest) {
+  SCENES = scenes; MANIFEST = manifest; let start = 0;
+  const stage = document.getElementById("stage");
+  for (const s of SCENES) {
+    s.start = start; start += s.dur;
+    const root = el("div", "scene " + (s.type === "desktop" ? "desk" : "")); s.root = root; stage.appendChild(root);
+    if (s.type === "title" || s.type === "end") {
+      const c = el("div", "center");
+      c.appendChild(el("div", "big", '<img src="logo-icon.png">'));
+      c.appendChild(el("h1", "", s.title)); if (s.sub) c.appendChild(el("p", "", s.sub)); if (s.cta) c.appendChild(el("div", "cta", s.cta));
+      root.appendChild(c); s.parts = [...c.children]; continue;
+    }
+    const text = el("div", "text"); root.appendChild(text);
+    s.parts = [];
+    if (s.step) { const st = el("div", "step", s.step); text.appendChild(st); s.parts.push(st); }
+    const ti = el("div", "title", s.title); text.appendChild(ti); s.parts.push(ti);
+    for (const l of s.lines || []) { const li = el("div", "line", `<span>${l}</span>`); text.appendChild(li); s.parts.push(li); }
+    if (s.tip) { const tp = el("div", "tip", s.tip); text.appendChild(tp); s.parts.push(tp); }
+    const kind = s.type === "desktop" ? "laptop" : "phone";
+    const d = buildDevice(s, kind); s.device = d; root.appendChild(d.dev);
+    if (kind === "phone") { d.dev.style.left = "1180px"; d.dev.style.top = "120px"; } else { d.dev.style.left = "650px"; d.dev.style.top = "190px"; }
+    const W = kind === "phone" ? 390 : 1200;
+    s.frames = (s.frames || []).map((f) => {
+      if (f.whatsapp) {
+        const wa = el("div", "wa");
+        wa.innerHTML = `<div class="head"><div class="av"><img src="logo-icon.png"></div><div>${f.whatsapp.from}<small>online</small></div></div>
+          <div class="bubble">${f.whatsapp.html}<span class="time">08:15</span></div>`;
+        wa.style.opacity = 0; d.zoom.appendChild(wa); return { ...f, img: wa, scale: 1, hls: [] };
+      }
+      const m = MANIFEST[f.shot]; const img = el("img", "shotimg"); img.src = "shots/" + m.file; d.zoom.appendChild(img);
+      const scale = W / m.w;
+      const hls = (f.hl || []).filter((n) => m.boxes[n]).map((n) => {
+        const [x, y, w, h] = m.boxes[n]; const pad = 8;
+        const box = el("div", "hl"); Object.assign(box.style, { left: (x * scale - pad) + "px", top: (y * scale - pad) + "px", width: (w * scale + 2 * pad) + "px", height: (h * scale + 2 * pad) + "px" });
+        const rp = el("div", "ripple"); d.zoom.appendChild(box); d.zoom.appendChild(rp);
+        return { box, rp, cx: (x + w / 2) * scale, cy: (y + h / 2) * scale, rect: [x * scale, y * scale, w * scale, h * scale] };
+      });
+      return { ...f, img, scale, hls };
+    });
+  }
+  TOTAL = start;
+  return TOTAL;
+}
+
+function render(t) {
+  document.getElementById("progress").style.width = (100 * t / TOTAL) + "%";
+  let current = null;
+  for (const s of SCENES) {
+    const u = t - s.start;
+    const visible = u >= -0.001 && u < s.dur;
+    if (!visible) { s.root.style.opacity = 0; continue; }
+    current = s;
+    const fin = ease(u / 0.55), fout = clamp((s.dur - u) / 0.45, 0, 1);
+    s.root.style.opacity = Math.min(fin, fout);
+    // Texto: entra em sequência
+    s.parts.forEach((p, i) => { const k = ease((u - 0.25 - i * 0.45) / 0.6); p.style.opacity = k; p.style.transform = `translateY(${(1 - k) * 26}px)`; });
+    if (!s.device) continue;
+    const dk = ease((u - 0.1) / 0.8); s.device.dev.style.transform = `translateY(${(1 - dk) * 60}px)`;
+    // Imagens: troca suave entre momentos
+    let active = 0; s.frames.forEach((f, i) => { if (u >= (f.at || 0)) active = i; });
+    s.frames.forEach((f, i) => {
+      const start = f.at || 0, next = s.frames[i + 1] ? s.frames[i + 1].at : 1e9;
+      const op = i === 0 ? clamp((next + 0.4 - u) / 0.4, 0, 1) : Math.min(clamp((u - start) / 0.4, 0, 1), clamp((next + 0.4 - u) / 0.4, 0, 1));
+      f.img.style.opacity = op;
+      f.hls.forEach((h, j) => {
+        const hs = start + (f.hlAt != null ? f.hlAt : 1.0) + j * 0.9;
+        const on = u >= hs && i === active;
+        const k = on ? ease((u - hs) / 0.35) : 0;
+        const pulse = on ? 0.5 + 0.5 * Math.sin((u - hs) * 4.2) : 0;
+        h.box.style.opacity = k;
+        h.box.style.boxShadow = `0 0 ${10 + 18 * pulse}px rgba(226,189,114,${0.55 + 0.35 * pulse})`;
+        const rk = (u - hs) / 0.9;
+        if (on && rk < 1) { const r = 18 + 70 * ease(rk); Object.assign(h.rp.style, { opacity: 0.9 * (1 - rk), width: 2 * r + "px", height: 2 * r + "px", left: (h.cx - r) + "px", top: (h.cy - r) + "px" }); }
+        else h.rp.style.opacity = 0;
+      });
+    });
+    if (s.device.dev.sbar) { const fr = s.frames[active]; const top = fr && fr.whatsapp ? "#075e54" : (fr && MANIFEST[fr.shot] && MANIFEST[fr.shot].top) || "#1a3157"; s.device.dev.sbar.style.background = top; }
+    // Zoom no computador (ou no telemóvel, se pedido) para ler os detalhes
+    const f = s.frames[active];
+    if (f && f.zoom) {
+      const target = f.hls[0] ? f.hls[0].rect : null;
+      const W = s.type === "desktop" ? 1200 : 390, H = s.type === "desktop" ? 750 : 850;
+      const k = ease((u - (f.at || 0) - 0.6) / 1.4);
+      const z = 1 + (f.zoom - 1) * k;
+      let cx = W / 2, cy = H / 2;
+      if (target) { cx = target[0] + target[2] / 2; cy = target[1] + target[3] / 2; }
+      if (f.focus) { cx = f.focus[0] * W; cy = f.focus[1] * H; }
+      let tx = W / 2 - cx * z, ty = H / 2 - cy * z;
+      tx = clamp(tx, W - W * z, 0); ty = clamp(ty, H - H * z, 0);
+      s.device.zoom.style.transform = `translate(${tx * k}px, ${ty * k}px) scale(${z})`;
+    } else s.device.zoom.style.transform = "none";
+  }
+  document.getElementById("chapter").textContent = current && current.chapter ? current.chapter : "";
+  document.getElementById("chapter").style.opacity = current && current.chapter ? 1 : 0;
+  document.getElementById("brand").style.opacity = current && (current.type === "title" || current.type === "end") ? 0 : 1;
+}
+</script>
+</body>
+</html>
