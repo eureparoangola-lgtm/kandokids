@@ -233,6 +233,30 @@ do $$ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
+\echo '9b. GPS sem rede: posições enviadas mais tarde'
+begin;  -- desfeito no fim, para não alterar os testes seguintes
+delete from public.incidents where type = 'speeding';
+select set_config('request.jwt.claim.sub', :'teresa', false); set role authenticated;
+-- 10 min sem rede: as posições chegam agora, com a hora em que foram registadas
+insert into public.vehicle_positions (trip_id, vehicle_id, lat, lng, speed_kmh, recorded_at) values
+  (:'viagem1', '33333333-0000-0000-0000-000000000001', -8.951, 13.241, 130, now() - interval '10 minutes'),
+  (:'viagem1', '33333333-0000-0000-0000-000000000001', -8.952, 13.242, 40,  now() + interval '1 hour');
+do $$ begin
+  perform public._expect_error($q$insert into public.vehicle_positions (trip_id, vehicle_id, lat, lng, recorded_at)
+     values ('66666666-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000001', 0, 0, now() - interval '13 hours')$q$, '%demasiado antiga%');
+end $$;
+reset role;
+do $$ begin
+  assert exists (select 1 from public.vehicle_positions where speed_kmh = 130 and recorded_at < now() - interval '9 minutes'),
+    'A posição atrasada guarda a hora real';
+  assert (select recorded_at from public.vehicle_positions where lat = -8.952) <= now() + interval '1 second', 'Hora no futuro corrigida';
+  assert not exists (select 1 from public.incidents where type = 'speeding'), 'Posição atrasada não gera alerta';
+  assert (public.get_trip_live('66666666-0000-0000-0000-000000000001') -> 'position' ->> 'lat')::float = -8.952, 'O mapa mostra a posição mais recente';
+  perform public._ok('Posições sem rede: guardam a hora real, aparecem no histórico e não geram alertas fora de tempo');
+end $$;
+rollback;
+
+-- -----------------------------------------------------------------------------
 \echo '10. Mudança de viatura'
 select set_config('request.jwt.claim.sub', :'teresa', false); set role authenticated;
 do $$ begin

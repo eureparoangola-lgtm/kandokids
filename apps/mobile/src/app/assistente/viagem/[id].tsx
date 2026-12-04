@@ -9,6 +9,8 @@ import { errorMessage, supabase } from "@/lib/supabase";
 import { colors, radius, space } from "@/lib/theme";
 import type { Manifest, ManifestStudent } from "@/lib/types";
 import { useRealtime, useRpc } from "@/lib/use-rpc";
+import { GpsStatus } from "@/components/gps-status";
+import { flushNow } from "@/lib/gps/tracker";
 import { useTripTracker } from "@/lib/use-trip-tracker";
 
 type Panel = null | { kind: "dropoff"; student: ManifestStudent } | { kind: "end" } | { kind: "incident" } | { kind: "sos" };
@@ -21,7 +23,7 @@ export default function TripScreen() {
   useRealtime("trip_students", `trip_id=eq.${id}`, reload);
 
   const inProgress = trip?.status === "in_progress";
-  const tracker = useTripTracker(trip?.trip_id, trip?.vehicle.id, inProgress);
+  const tracker = useTripTracker(trip?.trip_id, trip?.vehicle.id, trip ? inProgress : undefined);
 
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,11 +70,7 @@ export default function TripScreen() {
         <Text style={{ fontSize: 20, fontWeight: "800", color: colors.ink }}>{trip.route_name}</Text>
         <Muted>{trip.vehicle.plate}</Muted>
         {inProgress && (
-          <Text testID="gps-state" style={{ color: tracker.state === "on" ? colors.green : tracker.state === "denied" ? colors.red : colors.muted, fontWeight: "600" }}>
-            {tracker.state === "on" ? "● GPS ativo — os pais veem a viatura no mapa"
-              : tracker.state === "denied" ? "GPS sem permissão. Ative a localização nas definições."
-              : tracker.state === "error" ? "Erro no GPS." : "A ligar GPS…"}
-          </Text>
+          <GpsStatus t={tracker} />
         )}
       </Card>
 
@@ -152,6 +150,7 @@ export default function TripScreen() {
       {panel?.kind === "end" && (
         <EndTripSheet trip={trip} onBoard={onBoard} busy={busy === "end"} onClose={() => setPanel(null)}
           onConfirm={async (confirmEmpty) => {
+            await flushNow(); // as últimas posições chegam antes de a viagem fechar
             const r = await run("end", "end_trip", { p_trip_id: trip.trip_id, p_confirm_empty: confirmEmpty }, "Viagem terminada. Bom trabalho!");
             if (r.ok) setPanel(null);
           }} />

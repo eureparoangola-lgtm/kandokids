@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import type { AppRole } from "@kandokids/shared";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { stopTracking } from "./gps/tracker";
 import { disablePush, syncPush } from "./push";
 import { supabase } from "./supabase";
 
@@ -78,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    await stopTracking().catch(() => undefined);
     await disablePush();
     await supabase.auth.signOut();
   }

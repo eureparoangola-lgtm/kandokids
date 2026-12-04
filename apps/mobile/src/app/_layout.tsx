@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import "@/lib/gps/tracker"; // define o serviço de GPS em segundo plano ao arrancar
 import { registerServiceWorker } from "@/lib/push";
 import { colors } from "@/lib/theme";
 

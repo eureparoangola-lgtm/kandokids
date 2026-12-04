@@ -8,7 +8,12 @@
     "scheme": "kandokids",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "ao.kandokids.app"
+      "bundleIdentifier": "ao.kandokids.app",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +23,18 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ao.kandokids.app"
+      "package": "ao.kandokids.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "VIBRATE",
+        "WAKE_LOCK"
+      ],
+      "versionCode": 1
     },
     "web": {
       "output": "single",
@@ -32,6 +48,22 @@
           "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "A Kando Kids usa a localização da viatura durante a viagem para os pais verem onde está.",
+          "locationAlwaysAndWhenInUsePermission": "Para os pais verem a viatura mesmo com o ecrã desligado, permita a localização «Sempre». Só é usada durante as viagens.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "A Kando Kids usa a câmara para ler os cartões QR das crianças."
         }
       ]
     ],

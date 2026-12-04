@@ -1,0 +1,84 @@
+name: Android app (APK)
+
+# Compila a app Android (assistentes e motoristas: GPS com o ecrã desligado) e publica o APK em
+# https://github.com/<repositório>/releases/tag/android — sempre a versão mais recente.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "packages/shared/**", ".github/workflows/android.yml"]
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+permissions:
+  contents: write  # publicar o APK na página de versões
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://btneqdnusgwizrsoyhfc.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_WaLSKailuf4PCzgMQpJajQ_DccjfwJg
+      GOOGLE_MAPS_ANDROID_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_KEY }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+
+      # Chave de assinatura própria (opcional): segredos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+      # ANDROID_KEY_ALIAS. Sem eles, usa a assinatura de teste do Android (serve para testes internos).
+      - name: Signing key
+        working-directory: apps/mobile
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/kandokids-release.jks
+            python3 scripts/android-signing.py android/app/build.gradle
+            echo "Signed with the Kando Kids key."
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is signed with the Android test key."
+          fi
+
+      - name: Build
+        working-directory: apps/mobile/android
+        env:
+          KK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk KandoKids.apk
+          ls -lh KandoKids.apk
+          NOTES="Versão ${{ github.run_number }} · $(date -u +%Y-%m-%d) · commit ${GITHUB_SHA::7}. Instalar: abrir este ficheiro no telemóvel Android e permitir a instalação."
+          if gh release view android >/dev/null 2>&1; then
+            gh release upload android KandoKids.apk --clobber
+            gh release edit android --notes "$NOTES"
+          else
+            gh release create android KandoKids.apk --title "Kando Kids para Android" --notes "$NOTES" --prerelease
+          fi
+      - uses: actions/upload-artifact@v5
+        with:
+          name: KandoKids-apk
+          path: KandoKids.apk
+          retention-days: 30

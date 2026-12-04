@@ -1,11 +1,12 @@
 import { DIRECTION_LABELS, TRIP_STATUS_LABELS } from "@kandokids/shared";
 import { Stack, router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Pressable, Text, View } from "react-native";
 import { PushCard } from "@/components/push-card";
 import { Badge, Banner, Button, Card, Icon, Loading, Muted, Screen, SectionLabel, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { syncTracking } from "@/lib/gps/tracker";
 import { colors, space } from "@/lib/theme";
 import type { CrewTrip } from "@/lib/types";
 import { useRpc } from "@/lib/use-rpc";
@@ -20,6 +21,7 @@ const STATUS_COLORS = {
 export default function CrewHome() {
   const { profile, signOut } = useAuth();
   const { data, error, loading } = useRpc<CrewTrip[]>("get_crew_trips", undefined, { pollSeconds: 30 });
+  useEffect(() => { if (data) void syncTracking(data); }, [data]);
   const [suspended, setSuspended] = useState(false);
   useFocusEffect(useCallback(() => {
     if (!profile?.company_id) return;

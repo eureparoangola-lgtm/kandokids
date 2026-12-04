@@ -45,6 +45,14 @@ test("morning trip: assistant and parent", async ({ browser }) => {
   await expect(parent.getByTestId("vehicle-map")).toBeVisible();
   await expect(parent.getByText(/Posição atualizada/)).toBeVisible({ timeout: 20_000 });
 
+  // --- No internet in the vehicle: positions are kept on the device and sent when the network returns
+  await crew.context().setOffline(true);
+  await crew.context().setGeolocation({ latitude: -8.985, longitude: 13.265 });
+  await expect(crew.getByTestId("gps-state")).toContainText(/Sem internet — \d+ posi/, { timeout: 20_000 });
+  await crew.context().setGeolocation({ latitude: -8.98, longitude: 13.26 });
+  await crew.context().setOffline(false);
+  await expect(crew.getByTestId("gps-state")).toContainText("GPS ativo", { timeout: 20_000 });
+
   // --- QR scan: wrong vehicle is refused, right child is checked in
   await crew.getByRole("button", { name: /Ler cartão/ }).click();
   const code = crew.getByLabel("Código do cartão");
@@ -189,7 +197,7 @@ test("company did not renew Pro: parent of a child on a non-main vehicle is told
   await expect(tomas).toContainText("Sem serviço");
   await expect(tomas).toContainText("A Transportes Lunda não renovou o plano Kando Kids");
   await tomas.click();
-  await expect(parent.getByText(/não recebe a localização, as mensagens nem os avisos da viatura Coaster Lunda/)).toBeVisible();
+  await expect(parent.getByRole("alert").getByText(/não recebe a localização, as mensagens nem os avisos da viatura Coaster Lunda/)).toBeVisible();
   await expect(parent.getByRole("button", { name: /Enviar mensagem/ })).toHaveCount(0);
   await expect(parent.getByLabel("Vai à escola hoje")).toHaveCount(0);
   await parent.goto("/encarregado/notificacoes");
