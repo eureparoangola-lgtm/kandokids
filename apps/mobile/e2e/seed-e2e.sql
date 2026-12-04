@@ -37,3 +37,31 @@ select public.notify_pro_expiring();
 -- Notificações push configuradas (chaves de teste) para mostrar o convite "Receba avisos no telemóvel"
 select public.platform_configure_push('BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', 'test-private', 'mailto:teste@kandokids.local', 'http://localhost:3000/api/push/send')
 from (select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true)) x;
+
+-- Rápido Transportes: "Assumir viagens na app" ativo. A Sílvia faltou; o Hugo assume a viagem dela.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change_token_new, email_change)
+select '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'authenticated', u.email,
+       extensions.crypt('kandokids123', extensions.gen_salt('bf')), now(),
+       '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', u.name), now(), now(), '', '', '', ''
+from (values ('00000000-0000-0000-0000-0000000000c1', 'silvia@rapido.ao', 'Sílvia Rápido'),
+             ('00000000-0000-0000-0000-0000000000c2', 'hugo@rapido.ao', 'Hugo Rápido')) u(id, email, name);
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select id, id, id::text, jsonb_build_object('sub', id::text, 'email', email), 'email', now(), now(), now()
+from auth.users where email like '%@rapido.ao';
+insert into public.companies (id, name, phone, plan, license_status, license_expires_at)
+values ('33333333-3333-3333-3333-333333333333', 'Rápido Transportes', '+244926000000', 'pro', 'active', public.luanda_today() + 30);
+update public.profiles set company_id = '33333333-3333-3333-3333-333333333333', role = 'assistant'
+where id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2');
+insert into public.company_features (company_id, feature_key, mode)
+values ('33333333-3333-3333-3333-333333333333', 'crew_takeover', 'included')
+on conflict (company_id, feature_key) do update set mode = excluded.mode;
+insert into public.vehicles (id, company_id, plate, nickname) values
+  ('33333333-3333-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'LD-41-41-RP', 'Hiace Rápida');
+insert into public.routes (id, company_id, name, direction, scheduled_time, default_vehicle_id, default_assistant_id) values
+  ('55555555-3333-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'Viana → Escola', 'to_school', '06:50',
+   '33333333-3333-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c1');
+insert into public.trips (id, company_id, route_id, vehicle_id, assistant_id, direction, service_date) values
+  ('66666666-3333-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', '55555555-3333-0000-0000-000000000001',
+   '33333333-3333-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c1', 'to_school', public.luanda_today());

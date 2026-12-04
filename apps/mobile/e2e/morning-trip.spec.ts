@@ -228,3 +228,20 @@ test("the app is installable: manifest and service worker", async ({ request }) 
   const html = await (await request.get("/")).text();
   expect(html).toContain('rel="manifest"');
 });
+
+test("a colleague is absent: another assistant takes over today's trip in the app", async ({ browser }) => {
+  const hugo = await openAs(browser, "hugo@rapido.ao");
+  await expect(hugo.getByText("Não tem viagens atribuídas hoje.")).toBeVisible();
+  const card = hugo.getByTestId("takeover-66666666-3333-0000-0000-000000000001");
+  await expect(card).toContainText("Viana → Escola");
+  await expect(card).toContainText("Assistente: Sílvia Rápido");
+  await card.getByRole("button", { name: "Assumir esta viagem" }).click();
+  await expect(card).toContainText("Vai ficar como o assistente desta viagem hoje");
+  await card.getByRole("button", { name: "Sim, assumir a viagem" }).click();
+  await expect(hugo).toHaveURL(/\/assistente\/viagem\/66666666-3333-0000-0000-000000000001/);
+
+  const silvia = await openAs(browser, "silvia@rapido.ao");
+  await expect(silvia.getByText("Não tem viagens atribuídas hoje.")).toBeVisible();
+  await silvia.goto("/encarregado/notificacoes");
+  await expect(silvia.getByText(/Hugo Rápido assumiu/)).toBeVisible();
+});

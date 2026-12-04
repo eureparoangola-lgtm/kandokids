@@ -938,5 +938,185 @@ do $$ begin
 end $$;
 reset role;
 
+-- -----------------------------------------------------------------------------
+\echo '26. Substituições: equipa que falta e viatura avariada'
+\set rui    '00000000-0000-0000-0000-0000000000d1'
+\set marta  '00000000-0000-0000-0000-0000000000d2'
+\set jose   '00000000-0000-0000-0000-0000000000d3'
+\set sara   '00000000-0000-0000-0000-0000000000d4'
+\set mae    '00000000-0000-0000-0000-0000000000d5'
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:'rui', 'dono@rapido.ao', '{"full_name":"Rui Dono"}'),
+  (:'marta', 'marta@rapido.ao', '{"full_name":"Marta Assistente"}'),
+  (:'jose', 'jose@rapido.ao', '{"full_name":"José Motorista"}'),
+  (:'sara', 'sara@rapido.ao', '{"full_name":"Sara Assistente"}'),
+  (:'mae', 'mae@rapido.ao', '{"full_name":"Mãe do Tiago"}');
+select set_config('request.jwt.claim.sub', :'rui', false); set role authenticated;
+select public.register_company('Rápido Transportes', '+244925000000') as rapido \gset
+insert into public.vehicles (company_id, plate, nickname) values (:'rapido', 'LD-50-50-AA', 'Hiace Azul') returning id as v_main \gset
+reset role;
+update public.profiles set company_id = :'rapido', role = 'assistant' where id in (:'marta', :'sara');
+update public.profiles set company_id = :'rapido', role = 'driver' where id = :'jose';
+insert into public.students (company_id, full_name) values (:'rapido', 'Tiago Rápido') returning id as tiago \gset
+insert into public.student_guardians (student_id, guardian_id, is_primary) values (:'tiago', :'mae', true);
+insert into public.routes (company_id, name, direction, default_vehicle_id, default_assistant_id, default_driver_id, weekdays)
+values (:'rapido', 'Manhã Rápido', 'to_school', :'v_main', :'marta', :'jose', '{1,2,3,4,5,6,7}') returning id as rota \gset
+insert into public.route_stops (route_id, student_id, position) values (:'rota', :'tiago', 0);
+select public.generate_trips(:'rapido');
+select id as viagem_r from public.trips where route_id = :'rota' and service_date = public.luanda_today() \gset
+
+-- Equipa: a Marta faltou, a gestão põe a Sara só hoje
+select set_config('request.jwt.claim.sub', :'rui', false); set role authenticated;
+select public.reassign_trip_crew(:'viagem_r', :'sara', :'jose', false);
+do $$ begin
+  perform public._expect_error($q$select public.reassign_trip_crew((select id from public.trips where assistant_id = '00000000-0000-0000-0000-0000000000d4' limit 1),
+     '00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000d2')$q$, '%Motorista inválido%');
+end $$;
+reset role;
+do $$ begin
+  assert (select assistant_id from public.trips where route_id = (select id from public.routes where name = 'Manhã Rápido') and service_date = public.luanda_today())
+         = '00000000-0000-0000-0000-0000000000d4';
+  assert (select default_assistant_id from public.routes where name = 'Manhã Rápido') = '00000000-0000-0000-0000-0000000000d2', 'Só hoje: a rota não muda';
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d4' and type = 'crew_assigned');
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d2' and type = 'crew_unassigned');
+  perform public._ok('Substituir equipa só hoje: a Sara faz a viagem, a Marta é avisada, a rota fica igual');
+end $$;
+select set_config('request.jwt.claim.sub', :'marta', false); set role authenticated;
+do $$ begin
+  assert jsonb_array_length(public.get_crew_trips()) = 0, 'A Marta deixa de ver a viagem';
+  assert jsonb_array_length(public.get_takeover_trips()) = 0, 'Sem a funcionalidade, não aparece nada para assumir';
+  perform public._expect_error($q$select public.take_over_trip((select (x ->> 'trip_id')::uuid from jsonb_array_elements('[]'::jsonb) x)) $q$, '%Sem permissão%');
+end $$;
+reset role;
+do $$ begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d2', false);
+  set local role authenticated;
+  perform public._expect_error(format('select public.take_over_trip(%L)',
+    (select id from public.trips where route_id = (select id from public.routes where name = 'Manhã Rápido') and service_date = public.luanda_today())), '%não ativou%');
+  reset role;
+  perform public._ok('Assumir viagens na app está desligado por defeito');
+end $$;
+
+-- A empresa ativa "Assumir viagens na app": a Marta chegou afinal e assume
+update public.company_features set mode = 'included' where company_id = :'rapido' and feature_key = 'crew_takeover';
+select set_config('request.jwt.claim.sub', :'marta', false); set role authenticated;
+do $$ begin
+  assert jsonb_array_length(public.get_takeover_trips()) = 1;
+end $$;
+select public.take_over_trip(:'viagem_r');
+reset role;
+do $$ begin
+  assert (select assistant_id from public.trips where route_id = (select id from public.routes where name = 'Manhã Rápido') and service_date = public.luanda_today())
+         = '00000000-0000-0000-0000-0000000000d2';
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d1' and type = 'crew_takeover'
+                 and body like 'Marta Assistente assumiu%no lugar de Sara Assistente%');
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d4' and type = 'crew_unassigned'
+                 and body like 'Marta Assistente assumiu%');
+  perform public._ok('A Marta assumiu a viagem na app; a gestão e a Sara foram avisadas');
+end $$;
+
+-- De vez: a rota passa a ter a Sara
+select set_config('request.jwt.claim.sub', :'rui', false); set role authenticated;
+select public.reassign_trip_crew(:'viagem_r', :'sara', :'jose', true);
+reset role;
+do $$ begin
+  assert (select default_assistant_id from public.routes where name = 'Manhã Rápido') = '00000000-0000-0000-0000-0000000000d4';
+  perform public._ok('Substituir a partir de hoje: a rota fica com a Sara');
+end $$;
+
+-- Viatura avariada: plano gratuito (1 viatura) → viatura de substituição temporária
+select set_config('request.jwt.claim.sub', :'rui', false); set role authenticated;
+do $$ begin
+  perform public._expect_error($q$insert into public.vehicles (company_id, plate) values (public.my_company_id(), 'LD-51-51-BB')$q$, '%Viatura de substituição%');
+  perform public._expect_error($q$select public.add_temporary_vehicle('LD-51-51-BB', public.luanda_today() + 20)$q$, '%até 14 dias%');
+end $$;
+select public.add_temporary_vehicle('LD-51-51-BB', public.luanda_today() + 3, 'Hiace Branca', null, 'Branca') as v_temp \gset
+do $$ begin
+  perform public._expect_error($q$update public.vehicles set temporary_until = null where plate = 'LD-51-51-BB'$q$, '%Viatura de substituição%');
+  perform public._expect_error(format('select public.replace_vehicle(%L, %L, public.luanda_today() + 5)',
+    (select id from public.vehicles where plate = 'LD-50-50-AA'), (select id from public.vehicles where plate = 'LD-51-51-BB')), '%só está registada até%');
+  perform public._ok('Viatura temporária (até 14 dias) aceite no plano gratuito, sem contar para o limite');
+end $$;
+select public.replace_vehicle(:'v_main', :'v_temp', public.luanda_today() + 2, null) as troca \gset
+reset role;
+do $$
+declare
+  v_main uuid := (select id from public.vehicles where plate = 'LD-50-50-AA');
+  v_temp uuid := (select id from public.vehicles where plate = 'LD-51-51-BB');
+  v_tiago uuid := (select id from public.students where full_name = 'Tiago Rápido');
+begin
+  assert (select vehicle_id from public.trips where route_id = (select id from public.routes where name = 'Manhã Rápido') and service_date = public.luanda_today()) = v_temp;
+  assert not (select is_main from public.vehicles where id = v_temp);
+  assert public.vehicle_in_service(v_temp), 'A substituta da principal tem serviço para os pais (sem Pro)';
+  assert not public.student_service_blocked(v_tiago);
+  assert (public.student_chat_vehicle(v_tiago) ->> 'id')::uuid = v_temp, 'As mensagens vão para a viatura substituta';
+  assert public.effective_vehicle(v_main, public.luanda_today() + 2) = v_temp;
+  assert public.effective_vehicle(v_main, public.luanda_today() + 3) = v_main, 'Depois do prazo volta à habitual';
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d5' and type = 'vehicle_changed'
+                 and body like 'Até %, Tiago vai na viatura Hiace Branca (LD-51-51-BB, branca). A viatura habitual (LD-50-50-AA) está em reparação.');
+  perform public._ok('Trocar viatura até depois de amanhã: viagem de hoje e mensagens na substituta, pais avisados');
+end $$;
+select :'troca';
+select public.generate_trips(:'rapido', public.luanda_today() + 1);
+do $$ begin
+  assert (select v.plate from public.trips t join public.vehicles v on v.id = t.vehicle_id
+          where t.route_id = (select id from public.routes where name = 'Manhã Rápido') and t.service_date = public.luanda_today() + 1) = 'LD-51-51-BB';
+  perform public._ok('As viagens de amanhã já são criadas na viatura substituta');
+end $$;
+
+-- GPS: o telemóvel ainda envia com a viatura antiga → a posição fica na viagem, com a viatura certa
+select set_config('request.jwt.claim.sub', :'sara', false); set role authenticated;
+select public.start_trip(:'viagem_r');
+insert into public.vehicle_positions (trip_id, vehicle_id, lat, lng) values (:'viagem_r', :'v_main', -8.9, 13.2);
+reset role;
+do $$ begin
+  assert (select v.plate from public.vehicle_positions p join public.vehicles v on v.id = p.vehicle_id
+          where p.trip_id = (select id from public.trips where route_id = (select id from public.routes where name = 'Manhã Rápido') and service_date = public.luanda_today())) = 'LD-51-51-BB';
+  perform public._ok('GPS continua a funcionar depois da troca de viatura a meio da viagem');
+end $$;
+
+-- Viatura reparada: terminar a substituição
+select set_config('request.jwt.claim.sub', :'rui', false); set role authenticated;
+select public.end_vehicle_replacement((select id from public.vehicle_replacements where to_vehicle_id = :'v_temp'));
+reset role;
+do $$
+declare v_main uuid := (select id from public.vehicles where plate = 'LD-50-50-AA');
+begin
+  assert public.effective_vehicle(v_main, public.luanda_today() + 1) = v_main;
+  assert (select v.plate from public.trips t join public.vehicles v on v.id = t.vehicle_id
+          where t.route_id = (select id from public.routes where name = 'Manhã Rápido') and t.service_date = public.luanda_today() + 1) = 'LD-50-50-AA',
+         'A viagem de amanhã volta à viatura habitual';
+  assert (select v.plate from public.trips t join public.vehicles v on v.id = t.vehicle_id
+          where t.route_id = (select id from public.routes where name = 'Manhã Rápido') and t.service_date = public.luanda_today()) = 'LD-51-51-BB',
+         'A viagem em curso continua na substituta';
+  assert (select temporary_until from public.vehicles where plate = 'LD-51-51-BB') = public.luanda_today();
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d5' and title = 'Tiago volta à viatura habitual');
+  perform public._ok('Substituição terminada: amanhã volta à viatura habitual e os pais são avisados');
+end $$;
+
+select set_config('request.jwt.claim.sub', '', false);
+update public.vehicles set temporary_until = public.luanda_today() - 1 where plate = 'LD-51-51-BB';
+do $$ begin
+  assert public.expire_temporary_vehicles() = 1;
+  assert (select status from public.vehicles where plate = 'LD-51-51-BB') = 'removed';
+  perform public._ok('À noite, a viatura temporária fora de prazo deixa de estar registada');
+end $$;
+
+-- Troca de vez (com Pro): a nova viatura passa a ser a principal e fica nas rotas
+select set_config('request.jwt.claim.sub', :'plataforma', false); set role authenticated;
+select public.platform_set_company_plan(:'rapido', 'pro', public.luanda_today() + 30);
+reset role;
+select set_config('request.jwt.claim.sub', :'rui', false); set role authenticated;
+insert into public.vehicles (company_id, plate, nickname) values (:'rapido', 'LD-52-52-CC', 'Coaster Nova') returning id as v_nova \gset
+select public.replace_vehicle(:'v_main', :'v_nova', null, 'vendida');
+reset role;
+do $$ begin
+  assert (select v.plate from public.routes r join public.vehicles v on v.id = r.default_vehicle_id where r.name = 'Manhã Rápido') = 'LD-52-52-CC';
+  assert (select is_main from public.vehicles where plate = 'LD-52-52-CC') and not (select is_main from public.vehicles where plate = 'LD-50-50-AA');
+  assert exists (select 1 from public.notifications where recipient_id = '00000000-0000-0000-0000-0000000000d5'
+                 and body like 'A partir de hoje, Tiago vai na viatura Coaster Nova (LD-52-52-CC).%não está disponível: vendida.');
+  perform public._ok('Troca de vez: rotas e estatuto de principal passam para a nova viatura');
+end $$;
+
 \echo ''
 \echo 'Todos os testes passaram ✔'
